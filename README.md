@@ -1,0 +1,11 @@
+# Un planeta vacío
+
+Un planeta vacío. Cada seguidor, un habitante. Al millón… la catástrofe.
+
+`publico/` es la página para los seguidores: el planeta de hoy y un buscador donde cada persona escribe su usuario de Instagram y ve a su personita, su función, su personalidad, su turno y lo que está haciendo ahora.
+
+- `index.html`: la página. Se abre directamente en el navegador o se sube a cualquier alojamiento estático.
+- `motor.js`: habitantes, turnos, personalidades y vínculos. El mismo usuario es siempre la misma personita.
+- `planeta.js`: dibuja el planeta, siempre con el mismo encuadre.
+- `ficha.js`: la escena y la ficha de cada personita.
+- `datos.js`: el estado del día. Ahora contiene datos de ejemplo.

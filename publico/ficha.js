@@ -100,5 +100,5 @@
       <dl>${dat.map(x => `<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join('')}</dl>
       ${vs.length ? `<h4>Su historia con otros habitantes</h4><ul class="vinculos">${vs.map(v => `<li><b>${{ amistad: 'Amistad', rivalidad: 'Rivalidad', amor: 'Amor' }[v.tipo]} con ${esc(nombrar(v.n))}</b>, una personita ${M.ROLES[v.p.rol].adj} y ${v.p.rasgos[0].r}. ${esc(v.texto)}.</li>`).join('')}</ul>` : ''}</div></div>` };
   }
-  g.Ficha = { ficha, escena, fechaLarga, lista };
+  g.Ficha = { ficha, escena, fechaLarga, lista, cielo, VEST, PIEL, PELO };
 })(window);

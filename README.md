@@ -7,5 +7,7 @@ Un planeta vacío. Cada seguidor, un habitante. Al millón… la catástrofe.
 - `index.html`: la página. Se abre directamente en el navegador o se sube a cualquier alojamiento estático.
 - `motor.js`: habitantes, turnos, personalidades y vínculos. El mismo usuario es siempre la misma personita.
 - `planeta.js`: dibuja el planeta, siempre con el mismo encuadre.
+- `planeta3d.js`: el planeta en 3D y en directo. Al buscar un usuario, la cámara vuela hasta su personita y la sigue.
+- `three.min.js`: biblioteca Three.js r149 (licencia MIT).
 - `ficha.js`: la escena y la ficha de cada personita.
 - `datos.js`: el estado del día. Ahora contiene datos de ejemplo.

@@ -195,7 +195,7 @@
       return fin('casa', m ? 'no se atreve a abrir la puerta' : 'corre para incorporarse a su puesto', 0, { enTurno: false, estado: 'Fuera de turno', pose: 'andar', motivo: m ? 'Descansaba cuando empezó. Es miedosa y tardará en salir.' : 'Descansaba cuando empezó: tardará en llegar a su puesto.' });
     }
     if (enTurno) {
-      const nivel = ROLES[p.rol].t.filter(x => x[0] <= pob), rec = nivel.slice(-3), tr = elige(rec, r());
+      const nivel = ROLES[p.rol].t.filter(x => x[0] <= pob), rec = nivel.slice(pob >= 1e5 ? -2 : -3), tr = elige(rec, r());
       const van = (t.h - T.ini + 24) % 24, malo = mundo.situacion === 'declive';
       return fin(tr[1], tr[2], t.h, { pose: 'trabajo', estado: 'En su jornada', llevan: van, motivo: `Es ${rasgo.g} ${rasgo.r}: ${ENTRABAJO[rasgo.r]}.` + (malo ? ' Trabaja entre ruinas, pero trabaja.' : '') });
     }

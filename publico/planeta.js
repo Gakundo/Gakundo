@@ -18,6 +18,10 @@
   }
   const fbm = (x, y, z, o) => { let s = 0, a = .5; for (let i = 0; i < o; i++) { s += a * ruido(x, y, z); x *= 2.03; y *= 2.03; z *= 2.03; a *= .5; } return s; };
 
+  // Relieve, humedad y nubes en cualquier punto de la esfera (v crece hacia abajo, como en pantalla)
+  const alto = (u, v, z) => { const wx = fbm(u * 1.3 + 9, v * 1.3, z * 1.3, 2) * .7; return fbm(u * 1.35 + 3.1 + wx, v * 1.35 + 7.7, z * 1.35 + 1.4 - wx, 7) + .035; };
+  const humedad = (u, v, z) => fbm(u * 2.4 + 20, v * 2.4, z * 2.4, 4);
+  const nube = (u, v, z) => { const w = fbm(u * 2 + 40, v * 3, z * 2, 3); return fbm(u * 1.8 + 60 + w, v * 4.2 + w, z * 1.8, 5); };
   let mapa = null;
   function terreno() {
     if (mapa) return mapa;
@@ -25,11 +29,7 @@
     for (let j = 0; j < D; j++) for (let i = 0; i < D; i++) {
       const u = (i + .5) / R - 1, v = (j + .5) / R - 1, q = u * u + v * v; if (q > 1.003) continue;
       const z = Math.sqrt(Math.max(0, 1 - q)), k = j * D + i;
-      const wx = fbm(u * 1.3 + 9, v * 1.3, z * 1.3, 2) * .7;
-      h[k] = fbm(u * 1.35 + 3.1 + wx, v * 1.35 + 7.7, z * 1.35 + 1.4 - wx, 7) + .035;
-      hu[k] = fbm(u * 2.4 + 20, v * 2.4, z * 2.4, 4);
-      const w2 = fbm(u * 2 + 40, v * 3, z * 2, 3);
-      nb[k] = fbm(u * 1.8 + 60 + w2, v * 4.2 + w2, z * 1.8, 5);
+      h[k] = alto(u, v, z); hu[k] = humedad(u, v, z); nb[k] = nube(u, v, z);
     }
     const alt = (u, v) => { const i = Math.floor((u + 1) * R), j = Math.floor((v + 1) * R); return i < 0 || j < 0 || i >= D || j >= D ? -9 : h[j * D + i]; };
     // Centros de población, siempre en el mismo orden
@@ -233,5 +233,5 @@
     if ((tipo === 'monte' || tipo === 'bosque') && T.sierra.length) return T.sierra[Math.floor(a * T.sierra.length)];
     const e = T.c[Math.floor(dado('casa', semilla) * nc)]; for (let d = .02 + b * .09; d > 0; d -= .01) { const p = [e[0] + Math.cos(a * 6.28) * d, e[1] + Math.sin(a * 6.28) * d]; if (T.alt(...p) > .005 && Math.hypot(...p) < .97) return p; } return e;
   }
-  g.Planeta = { dibujar, sitio, W, R };
+  g.Planeta = { dibujar, sitio, W, R, alto, humedad, nube, luz: L };
 })(window);

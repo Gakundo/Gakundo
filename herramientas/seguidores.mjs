@@ -2,9 +2,9 @@
 // Los registros de este proyecto son públicos: aquí no se escribe nunca la clave ni identificadores.
 const CUENTA = 'habitanteuno', clave = (process.env.INSTAGRAM_TOKEN || '').trim();
 const limpia = t => String(t).split(clave || '\0').join('***').replace(/EAA\w+|IG[A-Z]{2}\w{20,}/g, '***').replace(/\d{8,}/g, '#');
-export async function pide(base, ruta, datos = {}, llave = clave) {
+export async function pide(base, ruta, datos = {}, llave = clave, method = 'GET') {
   const u = new URL(base + ruta); for (const [k, v] of Object.entries(datos)) u.searchParams.set(k, v);
-  try { const r = await fetch(u, { headers: { Authorization: 'Bearer ' + llave }, signal: AbortSignal.timeout(20000) }), j = await r.json(); return j.error ? { error: `${r.status} (${j.error.code}) ${limpia(j.error.message)}` } : j; } catch (e) { return { error: limpia(e.message) }; }
+  try { const r = await fetch(u, { method, headers: { Authorization: 'Bearer ' + llave }, signal: AbortSignal.timeout(20000) }), j = await r.json(); return j.error ? { error: `${r.status} (${j.error.code}) ${limpia(j.error.message)}` } : j; } catch (e) { return { error: limpia(e.message) }; }
 }
 export const seguidores = async () => (await cuenta()).n;
 // Encuentra la cuenta con la clave: { base, id, n }

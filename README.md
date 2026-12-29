@@ -1,6 +1,6 @@
 # Un planeta vacío
 
-Un planeta vacío. Cada seguidor, un habitante. Al millón… la catástrofe.
+Un planeta vacío. Cada VIVO, un habitante. Al millón… la catástrofe.
 
 `index.html` es la página publicada, en un solo archivo y con los datos del día.
 
@@ -20,4 +20,4 @@ Un planeta vacío. Cada seguidor, un habitante. Al millón… la catástrofe.
 
 ## Censo de cada hora
 
-`herramientas/diario.mjs` lee cada hora el número de seguidores con la API oficial de Instagram y vuelve a generar `index.html`. Se enciende escribiendo `si` en `herramientas/encendido.txt`.
+`herramientas/diario.mjs` cuenta cada hora a quienes han mandado VIVO (`herramientas/nombres.json`, solo semillas) y vuelve a generar `index.html`. Se enciende escribiendo `si` en `herramientas/encendido.txt`.

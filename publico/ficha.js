@@ -87,8 +87,8 @@
   const fechaLarga = dia => new Date(dia * 864e5).toLocaleDateString('es-ES', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
   const lista = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1];
   const hh = n => String(n).padStart(2, '0') + ':00';
-  // reg: { n, dia, baja } o null · nombrar(n) → texto para otro habitante
-  function ficha(usuario, semilla, reg, mundo, buscar, nombrar) {
+  // reg: { n, dia, baja } o null
+  function ficha(usuario, semilla, reg, mundo, buscar) {
     const p = M.marca(M.persona(semilla, reg && reg.n, mundo), reg && reg.g); if (reg && reg.dia) p.llegada = reg.dia; const a = M.ahora(p, mundo, Date.now()), T = M.TURNOS[p.turno], vs = M.vinculos(p, mundo, buscar);
     const hoy = a.hora.dia, dias = reg && reg.dia ? Math.max(0, hoy - reg.dia) : null, bando = p.bando === 'millon' ? 'Quiere llegar al millón' : 'Quiere frenar antes del millón';
     const desde = reg ? (reg.dia ? `${fechaLarga(reg.dia)} (${dias === 0 ? 'hoy' : dias === 1 ? 'ayer' : 'hace ' + num(dias) + ' días'})` : 'Fecha sin registrar') : 'Pendiente del próximo censo';
@@ -96,12 +96,12 @@
     const dat = [['Función', M.ROLES[p.rol].n], ['Turno', `${T.n}, de ${hh(T.ini)} a ${hh(T.fin)}`], ['Habitante desde', desde], ['La profecía', bando], ...(p.g ? [['Género', M.GENEROS[p.g]]] : []), ['Manía', may(p.mania)], ['Sueño', may(p.sueno)]], ms = M.mascota(p), luego = M.despues(p, mundo, Date.now(), 3); dat.push(['Compañía', ms ? ms.texto : 'Va por libre']); if (!['catastrofe', 'extincion'].includes(mundo.situacion)) { const e = M.economia(p, hoy, mundo), mo = n => num(n) + (n === 1 ? ' moneda' : ' monedas'); dat.push(['Ahorros', `${mo(e.ahorros)}. Gana ${e.gana} al día`], e.fuera ? ['De viaje', `${may(e.nombre)}. ${e.quedan > 1 ? 'Vuelve en ' + e.quedan + ' días' : 'Vuelve mañana'}`] : ['Próximo viaje', `${may(e.nombre)}. Cuesta ${e.precio} y ${e.faltan > 1 ? 'saldrá en ' + e.faltan + ' días' : 'sale mañana'}`]); }
     const elige = !reg || !reg.elige ? (reg && reg.pie ? `<div class="genero">${reg.pie}</div>` : '') : `<fieldset class="genero"><legend>¿Cómo es tu personita?</legend><div>${Object.entries(M.GENEROS).map(([k, t]) => `<label><input type="radio" name="genero" value="${k}"${p.g === k ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>${reg.pie || ''}</fieldset>`;
     return { p, a, html: `<div class="cuadro">${escena(p, a, mundo)}<span class="reloj">${a.hora.texto} en el planeta</span></div>
-      <div class="datos"><div><h3>@${esc(usuario)}</h3><p class="quien">${reg && reg.n ? `Habitante número ${num(reg.n)}. ` : ''}${p.g === 'm' || p.g === 'f' ? 'Es' : 'Una personita'} ${M.adj(M.ROLES[p.rol].adj, p.g)}, ${lista(p.rasgos.map(x => x.g + ' ' + M.adj(x.r, p.g)))}.</p>
+      <div class="datos"><div><h3>@${esc(usuario)}</h3><p class="quien">${p.g === 'm' || p.g === 'f' ? 'Es' : 'Una personita'} ${M.adj(M.ROLES[p.rol].adj, p.g)}, ${lista(p.rasgos.map(x => x.g + ' ' + M.adj(x.r, p.g)))}.</p>
       ${reg ? '' : '<p class="aviso">Todavía no figura en el censo. Así será en el planeta en cuanto se registre su llegada.</p>'}
       <div class="ahora"><b>${a.estado}</b><p>${esc(a.accion)}.</p><small>${esc(a.lugar)}</small>${a.llevan != null ? `<div class="jornada" role="img" aria-label="Lleva ${Math.floor(a.llevan)} de 8 horas"><i style="width:${pasa.toFixed(1)}%"></i></div><small>Lleva ${Math.floor(a.llevan)} h ${Math.floor(a.llevan % 1 * 60)} min de su jornada de 8 horas</small>` : ''}<p class="motivo">${esc(a.motivo)}</p></div>${elige}</div><div>
       <dl>${dat.map(x => `<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join('')}</dl>
       ${luego.length ? `<h4>Lo que hará después</h4><ul class="vinculos luego">${luego.map(x => `<li><b>${x.hora}</b> ${esc(x.accion)}.</li>`).join('')}</ul>` : ''}
-      ${vs.length ? `<h4>Su historia con otros habitantes</h4><ul class="vinculos">${vs.map(v => `<li><b>${{ amistad: 'Amistad', rivalidad: 'Rivalidad', amor: 'Amor' }[v.tipo]} con ${esc(nombrar(v.n))}</b>, ${v.p.g === 'm' ? 'un habitante' : 'una personita'} ${M.adj(M.ROLES[v.p.rol].adj, v.p.g)} y ${M.adj(v.p.rasgos[0].r, v.p.g)}. ${esc(v.texto)}.</li>`).join('')}</ul>` : ''}</div></div>` };
+      ${vs.length ? `<h4>Su historia con otros habitantes</h4><ul class="vinculos">${vs.map(v => `<li><b>${{ amistad: 'Amistad', rivalidad: 'Rivalidad', amor: 'Amor' }[v.tipo]} con ${v.p.g === 'm' ? 'un habitante' : 'una personita'} ${M.adj(M.ROLES[v.p.rol].adj, v.p.g)} y ${M.adj(v.p.rasgos[0].r, v.p.g)}.</b> ${esc(v.texto)}.</li>`).join('')}</ul>` : ''}</div></div>` };
   }
   g.Ficha = { ficha, escena, fechaLarga, lista, cielo, VEST, PIEL, PELO };
 })(window);

@@ -17,7 +17,8 @@ const E = motor.estado, dia = t => new Intl.DateTimeFormat('en-CA', { timeZone: 
 if (prueba < 0 && /^s[ií]/i.test(fs.readFileSync(en('herramientas/vivos.txt'), 'utf8').trim())) try { const { recoge } = await import('./recoge.mjs'), F = en('herramientas/nombres.json'), l = JSON.parse(fs.readFileSync(F)), q = await recoge(l, hoy); console.log(`Mensajes: ${q.personas} personas, ${q.vivos} con VIVO, ${q.nuevos} novedades`); if (q.nuevos) fs.writeFileSync(F, '[\n' + l.map(x => '  ' + JSON.stringify(x)).join(',\n') + '\n]\n'); } catch (e) { console.log('Mensajes: no se han podido leer esta vez.'); }
 // Solo cuenta quien ha mandado VIVO. La lista guarda semillas (el mismo cálculo que hace la página), nunca usuarios en claro
 const antes = new Map(E.censo.map(x => [motor$(x.u), x]));
-const lista = JSON.parse(fs.readFileSync(LISTA)), primero = lista.map(x => x.dia).filter(Boolean).sort()[0] || '2026-12-29'; // sin fecha: estaba desde el primer día
+// fuera.json: escribieron VIVO pero no siguen la cuenta. Conservan su sitio y sus elecciones en la lista, pero no cuentan ni salen
+const fuera = new Set(JSON.parse(fs.readFileSync(en('herramientas/fuera.json')))), lista = JSON.parse(fs.readFileSync(LISTA)).filter(x => !fuera.has(x.s)), primero = lista.map(x => x.dia).filter(Boolean).sort()[0] || '2026-12-29'; // sin fecha: estaba desde el primer día
 E.censo = lista.map(x => { const v = antes.get(x.s) || {}, g = x.g || v.g, b = x.b || v.b, ts = Date.parse((x.dia || primero) + 'T12:00:00Z'); return { u: x.s, v: v.n || 1e9, ts, ...(g ? { g } : {}), ...(b ? { b } : {}) }; })
   .sort((x, y) => (y.v === 1) - (x.v === 1) || x.ts - y.ts).map(({ v, ...x }, i) => ({ ...x, n: i + 1 }));
 const n = E.censo.length; if (!n) corta('La lista de habitantes está vacía. No cambio nada.'); if (n >= 1e6) corta('¡El millón! Este paso se hace a mano.');

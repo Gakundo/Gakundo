@@ -20,4 +20,4 @@ Un planeta vacío. Cada VIVO, un habitante. Al millón… la catástrofe.
 
 ## Censo de cada hora
 
-`herramientas/diario.mjs` cuenta cada hora a quienes han mandado VIVO (`herramientas/nombres.json`, solo semillas) y vuelve a generar `index.html`. Se enciende escribiendo `si` en `herramientas/encendido.txt`.
+`herramientas/diario.mjs` cuenta cada hora a quienes han mandado VIVO (`herramientas/nombres.json`, solo semillas) y vuelve a generar `index.html`. Se enciende escribiendo `si` en `herramientas/encendido.txt`. Antes recoge los VIVO que llegan por mensaje (`herramientas/vivos.txt`). `herramientas/fuera.json` guarda a quien escribió sin seguir la cuenta: no cuenta.

@@ -8,9 +8,13 @@ on:
         description: Personas nuevas, solo códigos (vacío = censo normal)
         required: false
         default: ""
+      fuera:
+        description: No siguen la cuenta, solo códigos (dejan de contar)
+        required: false
+        default: ""
   push:
     branches: [claude/confident-goodall-p13k1p]
-    paths: [herramientas/encendido.txt, herramientas/nombres.json, herramientas/diario.mjs, .github/workflows/planeta-diario.yml]
+    paths: [herramientas/encendido.txt, herramientas/nombres.json, herramientas/fuera.json, herramientas/vivos.txt, herramientas/diario.mjs, .github/workflows/planeta-diario.yml]
 permissions:
   contents: write
   pages: write
@@ -21,12 +25,14 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with: { ref: claude/confident-goodall-p13k1p }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - if: ${{ inputs.personas != '' }}
+      - if: ${{ inputs.personas != '' || inputs.fuera != '' }}
         run: node herramientas/apunta-semillas.mjs
         env:
           PERSONAS: ${{ inputs.personas }}
+          FUERA: ${{ inputs.fuera }}
       - run: node herramientas/diario.mjs
         env:
           INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}

@@ -206,7 +206,7 @@
       const vs = p.n ? M.vinculos(p, op.mundo, op.porN) : [], h0 = reloj(), giro = Math.floor(h0.h) + h0.dia; for (let i = 0; i < vs.length; i++) { const v = vs[(i + giro) % vs.length]; if (vale(v.p)) return { p: v.p, n: v.n, tipo: v.tipo }; }
       for (let i = 0; i < 14; i++) { const n = 1 + Math.floor(M.dado('visita', p.semilla, h0.dia, Math.floor(h0.h), i) * op.vista.pob); if (n === p.n) continue; const q = op.porN(n); if (q.semilla !== p.semilla && vale(q)) return { p: q, n, tipo: 'vecina' }; } return null;
     }
-    const QUIEN = { amistad: 'su amiga, la habitante ', amor: 'su amor, la habitante ', rivalidad: 'su rival, la habitante ', vecina: 'la habitante ' };
+    const QUIEN = { amistad: x => x === 'm' ? 'su amigo, ' : x === 'n' ? 'su gran amistad, ' : 'su amiga, ', amor: () => 'su amor, ', rivalidad: () => 'su rival, ', vecina: () => '' };
 
     // ---- habitantes
     const gente = { ropa: inst(une([tr(G.cuerpo, 0, .4, 0, 1, 1, 1), tr(G.bola, -.24, .42, 0, .06, .13, .06), tr(G.bola, .24, .42, 0, .06, .13, .06)]), blanco, MAX), piel: inst(tr(G.bola, 0, .82, 0, .21, .21, .21), blanco, MAX), pelo: inst(tr(G.bola, 0, .89, -.035, .222, .185, .21), blanco, MAX), pies: inst(une([tr(G.caja, -.08, .1, 0, .08, .2, .09), tr(G.caja, .08, .1, 0, .08, .2, .09)]), mat(0x3b2f3a), MAX) };
@@ -235,8 +235,8 @@
     const GORRO = { agricultura: o => { pon(o, 'cil', 0xf0cf7a, 0, .09, 0, .34, .025, .34); pon(o, 'media', 0xe3b95a, 0, .09, 0, .19, .17, .19); }, construccion: o => { pon(o, 'media', 0xf2b84b, 0, .06, 0, .235, .21, .235); pon(o, 'caja', 0xd99a2b, 0, .07, .2, .26, .025, .14); }, medicina: o => { pon(o, 'cil', 0xfbfaf4, 0, .16, 0, .17, .1, .17); pon(o, 'caja', 0xe8573f, 0, .16, .172, .035, .08, .01); pon(o, 'caja', 0xe8573f, 0, .16, .172, .08, .03, .01); }, exploracion: o => { pon(o, 'cil', 0xa8663f, 0, .1, 0, .32, .025, .32); pon(o, 'cil', 0x8d5130, 0, .17, 0, .17, .15, .17); }, pesca: o => { pon(o, 'media', 0x2f6f8b, 0, .05, 0, .232, .22, .232); pon(o, 'bola', 0xfff6e8, 0, .29, 0, .05); }, ingenieria: o => { for (const x of [-.08, .08]) { const l = pon(o, 'cil', 0x9ad6d6, x, .12, .185, .065, .05, .065); l.rotation.x = 1.3; } }, arte: o => pon(o, 'bola', 0xe8573f, .04, .17, 0, .24, .07, .22).rotation.z = -.2, guardia: o => { pon(o, 'media', 0xb9c9c6, 0, .04, 0, .24, .24, .24); pon(o, 'caja', 0xe8573f, 0, .29, 0, .035, .14, .2); }, ciencia: () => { }, ensenanza: o => { pon(o, 'caja', 0x2b2f4a, 0, .22, 0, .42, .025, .42); pon(o, 'cil', 0x2b2f4a, 0, .16, 0, .17, .1, .17); }, cocina: o => { pon(o, 'cil', 0xfffaf0, 0, .18, 0, .17, .12, .17); pon(o, 'bola', 0xfffaf0, 0, .28, 0, .22, .11, .22); } };
     function figura(p) {
       const o = new T.Group(), c = rasgosCol(p), piel = +('0x' + c.piel.slice(1)), ropa = +('0x' + c.ropa.slice(1)), pelo = +('0x' + c.pelo.slice(1)), t = new T.Group(); o.add(t); const u = { t };
-      u.pi = [-1, 1].map(s => { const h = new T.Group(); h.position.set(s * .09, .22, 0); pon(h, 'cil', 0x3b2f3a, 0, -.1, 0, .05, .2, .05); pon(h, 'bola', 0x2b2024, 0, -.19, .03, .065, .035, .09); t.add(h); return h; });
-      pon(t, 'cuerpo', ropa, 0, .42, 0, 1); pon(t, 'bola', ropa, 0, .64, 0, .135, .07, .125);
+      u.pi = [-1, 1].map(s => { const h = new T.Group(); h.position.set(s * .09, .22, 0); if (p.g === 'm') pon(h, 'cil', 0x34405a, 0, -.02, 0, .066, .34, .066); else pon(h, 'cil', 0x3b2f3a, 0, -.1, 0, .05, .2, .05); pon(h, 'bola', 0x2b2024, 0, -.19, .03, .065, .035, .09); t.add(h); return h; });
+      if (p.g === 'm') pon(t, 'cuerpo', ropa, 0, .485, 0, .88, .72, .88); else if (p.g === 'n') pon(t, 'cuerpo', ropa, 0, .455, 0, .94, .86, .94); else pon(t, 'cuerpo', ropa, 0, .42, 0, 1); pon(t, 'bola', ropa, 0, .64, 0, .135, .07, .125);
       u.br = [-1, 1].map(s => { const h = new T.Group(); h.position.set(s * .15, .61, 0); pon(h, 'cil', ropa, 0, -.11, 0, .045, .24, .045); pon(h, 'bola', piel, 0, -.25, 0, .055); h.rotation.z = s * .35; t.add(h); return h; });
       const cab = u.cab = new T.Group(); cab.position.y = .85; t.add(cab); pon(cab, 'bola', piel, 0, 0, 0, .215, .21, .205);
       const e = Math.floor(p.aspecto.peinado * 4); const pl = pon(cab, 'media', pelo, 0, .015, -.02, .232, .225, .225); pl.rotation.x = -.42; if (e === 1) pon(cab, 'bola', pelo, 0, -.08, -.1, .22, .24, .15); if (e === 2) pon(cab, 'bola', pelo, 0, .26, -.05, .1); if (e === 3) for (const s of [-1, 1]) pon(cab, 'bola', pelo, s * .23, -.03, -.03, .07, .1, .07);
@@ -368,7 +368,7 @@
     }
     const suelta2 = () => { if (!foco) return; quita(foco.fig); if (foco.con) quita(foco.con.fig); if (foco.bicho) quita(foco.bicho.o); };
     const orbDesde = () => cam.position.clone().normalize();
-    const pinta2 = () => { etiqueta.firstChild.textContent = '@' + foco.nombre; etiqueta.lastChild.textContent = foco.dice ? foco.dice.x : foco.hace ? foco.hace[5] : foco.gesto && foco.con ? HACE[foco.gesto] + ' ' + QUIEN[foco.con.tipo] + M.num(foco.con.n) : foco.act.accion; };
+    const pinta2 = () => { etiqueta.firstChild.textContent = '@' + foco.nombre; etiqueta.lastChild.textContent = foco.dice ? foco.dice.x : foco.hace ? foco.hace[5] : foco.gesto && foco.con ? HACE[foco.gesto] + ' ' + QUIEN[foco.con.tipo](foco.con.p.g) + M.habitante(foco.con.p.g || (foco.con.tipo === 'vecina' ? 'f' : ''), M.num(foco.con.n)) : foco.act.accion; };
     const quita = o => { esc3.remove(o); };
     function vuelve() { if (!foco) return; cartel.hidden = true; const d = foco.f.d; incl = clamp(Math.asin(d.y), -1, 1); ang = Math.atan2(d.x, d.z); vuelo = { vuelta: true, t0: performance.now(), dur: quieto ? 1 : 2600, ini: k }; etiqueta.hidden = true; caja.classList.remove('cerca'); }
     let pendiente = null;

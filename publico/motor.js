@@ -74,6 +74,14 @@
 
   const PARES = [['valiente', 'miedosa'], ['sociable', 'solitaria'], ['trabajadora', 'perezosa'], ['curiosa', 'despistada'], ['soñadora', 'práctica'],
     ['ordenada', 'caótica'], ['generosa', 'orgullosa'], ['competitiva', 'tranquila'], ['aventurera', 'hogareña'], ['bromista', 'seria']];
+  // Género de la personita: lo marca cada habitante. m, f, n (no binario) o nada. Sin marcar o no binario se habla de «la personita».
+  const GENEROS = { f: 'Femenino', m: 'Masculino', n: 'No binario' };
+  const adj = (w, x) => x !== 'm' || /(ista|e)$/.test(w) ? w : w === 'guardiana' ? 'guardián' : w.replace(/ora$/, 'or').replace(/a$/, 'o');
+  const RASGO = new RegExp('\\b(' + PARES.flat().join('|') + ')\\b', 'g'), segun = (t, x) => x === 'm' ? t.replace(RASGO, w => adj(w, x)) : t;
+  const habitante = (x, n) => (x === 'm' ? 'el habitante ' : x === 'n' ? 'la personita ' : 'la habitante ') + n;
+  function marca(p, x) { if (!GENEROS[x]) return p; p.g = x; const h = p.aspecto.peinado; if (x === 'm') p.aspecto.peinado = h * .249; if (x === 'f') p.aspecto.peinado = .25 + h * .749; return p; }
+  const leerGen = o => { const m = new Map(); for (const x of Object.keys(GENEROS)) for (const n of (o && o[x] || '').split(' ')) if (n) m.set(parseInt(n, 36), x); return m; };
+  const escribirGen = l => { const o = {}; for (const x of l) if (GENEROS[x.g]) o[x.g] = (o[x.g] ? o[x.g] + ' ' : '') + x.n.toString(36); return o; };
   const MANIAS = ['cuenta los pasos en voz baja', 'guarda piedras con forma de corazón', 'le pone nombre a las nubes', 'nunca pisa las sombras', 'colecciona llaves que no abren nada',
     'saluda a los árboles', 'silba siempre la misma melodía', 'lleva un calcetín de cada color', 'habla en sueños', 'huele los libros antes de abrirlos', 'da tres golpes antes de entrar',
     'recoge plumas para un ala imaginaria', 'escribe cartas que no envía', 'come siempre mirando al mar', 'apila tazas hasta que se caen', 'dibuja mapas de su habitación',
@@ -135,7 +143,7 @@
 
   const OCIO = {
     sociable: [['plaza', 'charla en la plaza con media aldea'], ['plaza', 'presenta a dos habitantes que no se conocían']],
-    solitaria: [['bosque', 'pasea sola por el bosque'], ['monte', 'busca un sitio donde no se oiga a nadie']],
+    solitaria: [['bosque', 'pasea a solas por el bosque'], ['monte', 'busca un sitio donde no se oiga a nadie']],
     curiosa: [['monte', 'explora una zona que no sale en los mapas'], ['mar', 'mira qué ha traído la marea']],
     soñadora: [['mirador', 'mira las estrellas'], ['mirador', 'busca formas en el cielo']],
     competitiva: [['plaza', 'organiza una carrera y piensa ganarla'], ['plaza', 'reta a todo el mundo a un juego de piedras']],
@@ -158,7 +166,7 @@
   const PORQUE = {
     sociable: 'Es {g} sociable: el silencio le dura poco.', solitaria: 'Es {g} solitaria: necesita estar a su aire para recuperar fuerzas.', curiosa: 'Es {g} curiosa: si hay una puerta, la abre.',
     'soñadora': 'Es {g} soñadora: siempre tiene la cabeza un poco más arriba.', competitiva: 'Es {g} competitiva: hasta descansar lo convierte en un reto.', perezosa: 'Es {g} perezosa: su mejor plan es no tener plan.',
-    aventurera: 'Es {g} aventurera: quedarse quieta le cansa más que moverse.', 'hogareña': 'Es {g} hogareña: su sitio favorito tiene techo.', generosa: 'Es {g} generosa: no sabe pasar de largo.', orgullosa: 'Es {g} orgullosa: le gusta que se note lo que hace.',
+    aventurera: 'Es {g} aventurera: parar le cansa más que moverse.', 'hogareña': 'Es {g} hogareña: su sitio favorito tiene techo.', generosa: 'Es {g} generosa: no sabe pasar de largo.', orgullosa: 'Es {g} orgullosa: le gusta que se note lo que hace.',
     valiente: 'Es {g} valiente: va donde otros dudan.', miedosa: 'Es {g} miedosa: piensa en la profecía más de lo que admite.', tranquila: 'Es {g} tranquila: ni la cuenta atrás le quita el sueño.', 'caótica': 'Es {g} caótica: de sus accidentes salen los mejores hallazgos.',
     ordenada: 'Es {g} ordenada: un planeta en su sitio resiste mejor.', trabajadora: 'Es {g} trabajadora: le cuesta soltar la tarea.', despistada: 'Es {g} despistada: llega a todas partes, pero no a la primera.', 'práctica': 'Es {g} práctica: primero lo útil.',
     bromista: 'Es {g} bromista: se ríe para que los demás respiren.', seria: 'Es {g} seria: se toma la profecía al pie de la letra.'
@@ -183,7 +191,7 @@
     const t = hora(ts, mundo.tz), T = TURNOS[p.turno], pob = mundo.pob || 0, c = ciudadDe(p, mundo);
     const enTurno = entre(t.h, T.ini, T.fin);
     const hueco = Math.floor(t.h * 60 / 40), r = azar(huella([p.semilla, t.dia, hueco].join('|')));
-    const fin = (a, b, luz, extra) => Object.assign({ enTurno, hora: t, ciudad: c, tipo: a, lugar: may(conCiudad(SITIOS[a], c)), accion: may(conCiudad(b, c)), pose: 'pie' }, extra, { luz: luz || t.h });
+    const fin = (a, b, luz, extra) => Object.assign({ enTurno, hora: t, ciudad: c, tipo: a, lugar: may(conCiudad(SITIOS[a], c)), accion: may(conCiudad(b, c)), pose: 'pie' }, extra, { luz: luz || t.h, motivo: segun(extra && extra.motivo || '', p.g) });
     const rasgo = elige(p.rasgos, r()), porque = PORQUE[rasgo.r].replace('{g}', rasgo.g);
 
     if (mundo.situacion === 'extincion') return fin('memoria', 'Su luz sigue encendida sobre un planeta en silencio', 0, { pose: 'luz', estado: 'Memoria', motivo: 'Ya no hay turnos ni jornadas. Queda lo que hizo mientras hubo tiempo.' });
@@ -225,8 +233,8 @@
     const par = k => { const m = ((p.n - 1) ^ k) + 1; return m >= 1 && m <= max && m !== p.n ? m : 0; };
     const clave = (k, m) => dado('v', k, Math.min(p.n, m), Math.max(p.n, m));
     const TX = {
-      amistad: ['Llegaron casi a la vez y desde entonces son inseparables', 'Se hicieron amigas compartiendo una noche de guardia', 'Se cuentan todo, incluso lo que da miedo'],
-      rivalidad: ['No se hablan desde una discusión sobre la profecía', 'Compiten por todo y ninguna lo reconoce', 'Se pelearon por una herramienta que nadie ha devuelto'],
+      amistad: ['Llegaron casi a la vez y desde entonces son inseparables', 'Su amistad empezó en una noche de guardia', 'Se cuentan todo, incluso lo que da miedo'],
+      rivalidad: ['No se hablan desde una discusión sobre la profecía', 'Compiten por todo y nadie lo reconoce', 'Se pelearon por una herramienta que nadie ha devuelto'],
       amor: ['Se han enamorado y lo sabe todo el mundo', 'Se escriben cartas aunque viven a dos calles', 'Se conocieron mirando la misma estrella']
     };
     for (const [tipo, k, prob] of [['amistad', 1, 1], ['rivalidad', 6, .6], ['amor', 11, .4]]) {
@@ -279,5 +287,5 @@
     let prev = 0; return lista.map(x => { const e = x.s.toString(36) + ',' + (x.dia ? x.dia.toString(36) : '') + (x.n === prev + 1 ? '' : ',' + x.n.toString(36)); prev = x.n; return e; }).join(' ');
   }
 
-  g.Motor = { norm, valido, huella, azar, dado, elige, ROLES, IDS, TURNOS, persona, semillaUsuario, semillaNumero, hora, turnoDeHora, ahora, vinculos, mascota, despues, economia, pesosRol, pesosTurno, FASES, num, esc, may, leerCenso, escribirCenso, oleada };
+  g.Motor = { norm, valido, huella, azar, dado, elige, ROLES, IDS, TURNOS, persona, semillaUsuario, semillaNumero, hora, turnoDeHora, ahora, vinculos, mascota, despues, economia, pesosRol, pesosTurno, FASES, num, esc, may, leerCenso, escribirCenso, GENEROS, adj, habitante, marca, leerGen, escribirGen, oleada };
 })(typeof window !== 'undefined' ? window : globalThis);

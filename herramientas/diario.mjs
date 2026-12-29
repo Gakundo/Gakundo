@@ -18,6 +18,8 @@ if (n >= 1e6) corta('¡El millón! Este paso se hace a mano.');
 if (ult && ult.pob >= 50 && n < ult.pob / 2) corta('La cifra ha caído más de la mitad en un día. No cambio nada hasta que alguien lo revise.');
 const nuevo = [...hist.filter(h => h.fecha !== hoy), { fecha: hoy, pob: n }].sort((a, b) => a.fecha < b.fecha ? -1 : 1);
 E.historial = nuevo; E.config.pob = n; E.config.inicio = nuevo[0].fecha; 
+// Recogida de los VIVO que llegan por mensaje: solo si vivos.txt dice «si»
+if (prueba < 0 && /^s[ií]/i.test(fs.readFileSync(en('herramientas/vivos.txt'), 'utf8').trim())) try { const { recoge } = await import('./recoge.mjs'), F = en('herramientas/nombres.json'), l = JSON.parse(fs.readFileSync(F)), q = await recoge(l, hoy); console.log(`Mensajes: ${q.personas} personas, ${q.vivos} con VIVO, ${q.nuevos} novedades`); if (q.nuevos) fs.writeFileSync(F, '[\n' + l.map(x => '  ' + JSON.stringify(x)).join(',\n') + '\n]\n'); } catch (e) { console.log('Mensajes: no se han podido leer esta vez.'); }
 // Nombres añadidos después: solo semillas (el mismo cálculo que hace la página), nunca usuarios en claro
 const ya = new Map(E.censo.map(x => [motor$(x.u), x])); for (const x of JSON.parse(fs.readFileSync(en('herramientas/nombres.json')))) if (ya.has(x.s)) { if (x.g) ya.get(x.s).g = x.g; if (x.b) ya.get(x.s).b = x.b; } else { E.censo.push({ u: x.s, n: Math.max(0, ...E.censo.map(y => y.n)) + 1, ts: Date.parse(x.dia + 'T12:00:00Z'), ...(x.g ? { g: x.g } : {}), ...(x.b ? { b: x.b } : {}) }); ya.set(x.s, E.censo[E.censo.length - 1]); }
 E.censo = E.censo.filter(x => x.n <= n); console.log('Con nombre: ' + E.censo.length);

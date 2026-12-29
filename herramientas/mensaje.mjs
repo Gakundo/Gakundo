@@ -6,7 +6,9 @@ export function lee(texto) {
   if (/ no binari[oae] | nobinari[oae] | nb /.test(t)) { g.push('n'); t = t.replace(/ no binari[oae] | nobinari[oae] | nb /g, ' '); }
   if (/ (chica|mujer|femenin[oa]) /.test(t)) g.push('f'); if (/ (chico|hombre|masculin[oa]) /.test(t)) g.push('m');
   if (/ (llegar|llego) /.test(t)) b.push('millon'); if (/ (frenar|freno|salvar) /.test(t)) b.push('freno');
-  return { vivo: / vivo+ /.test(t), g: una(g), b: una(b) };
+  // «VIVO» en mayúsculas vale siempre; en minúsculas, solo si el mensaje es corto («vivo en una casa muy grande» no cuenta)
+  const sobra = t.replace(/ (vivo+|chic[ao]|mujer|hombre|femenin[oa]|masculin[oa]|llegar|llego|frenar|freno|salvar)(?= )/g, '').trim().split(' ').filter(Boolean).length;
+  return { vivo: / vivo+ /.test(t) && (/VIVO/.test(String(texto).normalize('NFD').replace(/[\u0300-\u036f]/g, '')) || sobra <= 2), g: una(g), b: una(b) };
 }
 // Apunta o completa: lo que ya estaba elegido no cambia nunca. Devuelve true si algo es nuevo
 export function apunta(lista, s, { g, b }, dia) {

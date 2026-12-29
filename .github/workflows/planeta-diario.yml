@@ -1,7 +1,7 @@
 name: Censo del planeta
 on:
   schedule:
-    - cron: '17 * * * *'
+    - cron: '*/5 * * * *'
   workflow_dispatch:
     inputs:
       personas:
@@ -14,7 +14,7 @@ on:
         default: ""
   push:
     branches: [claude/confident-goodall-p13k1p]
-    paths: [herramientas/encendido.txt, herramientas/nombres.json, herramientas/fuera.json, herramientas/vivos.txt, herramientas/diario.mjs, .github/workflows/planeta-diario.yml]
+    paths: [herramientas/encendido.txt, herramientas/nombres.json, herramientas/fuera.json, herramientas/vivos.txt, herramientas/respuestas.txt, herramientas/contesta.mjs, herramientas/diario.mjs, .github/workflows/planeta-diario.yml]
 permissions:
   contents: write
   pages: write
@@ -46,3 +46,7 @@ jobs:
           git -c user.name=planeta -c user.email=planeta@users.noreply.github.com commit -qm "Censo de cada hora"
           git push -q
           gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent
+      - name: Contestar a quien ha escrito VIVO
+        run: node herramientas/contesta.mjs
+        env:
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}

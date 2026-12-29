@@ -17,7 +17,7 @@ export function decide(mensajes, lista, fuera, ahora, azar = Math.random) {
   let texto;
   if (!saludada) texto = HOLA[Math.floor(azar() * HOLA.length)] + WEB + (x.g && x.b ? '' : '\n\nPuedes elegir cómo es tu personita, pero solo una vez.') + '\n\nRecuerda seguir la cuenta: hace falta para quedarte en el planeta.';
   else if ((g && g !== x.g) || (b && b !== x.b)) texto = 'Tu elección ya estaba hecha, y solo se puede elegir una vez. 🪐 Aquí sigue tu personita: ' + WEB;
-  else if (g || b) texto = '¡Elección guardada! 🪐 ' + (x.g ? SEXO[x.g] + (x.b ? ', y del bando que ' + BANDO[x.b] : '') : 'Tu bando ' + BANDO[x.b]) + '. Ya se ve así en el planeta: ' + WEB;
+  else if (g || b) texto = '¡Elección guardada! 🪐 ' + (x.g ? SEXO[x.g] + (x.b ? ', y del bando que ' + BANDO[x.b] : '') : 'Tu bando ' + BANDO[x.b]) + '. Así saldrás en el planeta: ' + WEB;
   else texto = '¡Ya estabas dentro! 🪐 Aquí tienes a tu personita: ' + WEB;
   return { s, para: nuevos[0].from.id, texto };
 }
@@ -40,4 +40,4 @@ export async function contesta({ seco = false, solo = 0, espera = 0 } = {}) {
   }
   console.log('Conversaciones: ' + JSON.stringify(cuentaDe));
 }
-if (import.meta.url === 'file://' + process.argv[1]) { if (!/^s[ií]/i.test(fs.readFileSync(new URL('./respuestas.txt', import.meta.url), 'utf8').trim())) console.log('Respuestas apagadas.'); else await contesta({ espera: 24e4 }).catch(e => { console.error('No he podido contestar: ' + e.message); process.exit(1); }); }
+if (import.meta.url === 'file://' + process.argv[1]) { if (!/^s[ií]/i.test(fs.readFileSync(new URL('./respuestas.txt', import.meta.url), 'utf8').trim())) console.log('Respuestas apagadas.'); else await contesta().catch(e => { console.error('No he podido contestar: ' + e.message); process.exit(1); }); }

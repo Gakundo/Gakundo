@@ -18,6 +18,8 @@ Un planeta vacío. Cada VIVO, un habitante. Al millón… la catástrofe.
 - `ficha.js`: la escena y la ficha de cada personita.
 - `datos.js`: el estado del día. Ahora contiene datos de ejemplo.
 
-## Censo de cada hora
+## Censo cada pocos minutos
 
-`herramientas/diario.mjs` cuenta cada hora a quienes han mandado VIVO (`herramientas/nombres.json`, solo semillas) y vuelve a generar `index.html`. Se enciende escribiendo `si` en `herramientas/encendido.txt`. Antes recoge los VIVO que llegan por mensaje (`herramientas/vivos.txt`). `herramientas/fuera.json` guarda a quien escribió sin seguir la cuenta: no cuenta.
+`herramientas/diario.mjs` cuenta cada pocos minutos a quienes han mandado VIVO (`herramientas/nombres.json`, solo semillas) y vuelve a generar `index.html`. Se enciende escribiendo `si` en `herramientas/encendido.txt`. Antes recoge los VIVO que llegan por mensaje (`herramientas/vivos.txt`). `herramientas/fuera.json` guarda a quien escribió sin seguir la cuenta: no cuenta.
+
+`herramientas/contesta.mjs` contesta a quien ha escrito VIVO y sigue sin respuesta (`herramientas/respuestas.txt`: `si` o `no`). El resto de mensajes los contesta una persona.

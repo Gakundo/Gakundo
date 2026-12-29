@@ -227,6 +227,8 @@
   }
 
   // Vínculos simétricos: si 12 es amiga de 13, 13 es amiga de 12.
+  // Personitas sin historia de amor, por decisión propia (semillas)
+  const SIN_AMOR = new Set([5757322915084093]);
   function vinculos(p, mundo, buscar) {
     if (!p.n) return [];
     const max = mundo.maxN || mundo.pob, out = [];
@@ -239,7 +241,7 @@
     };
     for (const [tipo, k, prob] of [['amistad', 1, 1], ['rivalidad', 6, .6], ['amor', 11, .4]]) {
       const m = par(k); if (!m || clave(tipo, m) > prob) continue;
-      const q = buscar(m); if (!q) continue;
+      const q = buscar(m); if (!q || (tipo === 'amor' && (SIN_AMOR.has(p.semilla) || SIN_AMOR.has(q.semilla)))) continue;
       out.push({ tipo, n: m, p: q, texto: elige(TX[tipo], clave(tipo + 'x', m)) });
     }
     return out;

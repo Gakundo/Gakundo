@@ -19,7 +19,7 @@ if (ult && ult.pob >= 50 && n < ult.pob / 2) corta('La cifra ha caído más de l
 const nuevo = [...hist.filter(h => h.fecha !== hoy), { fecha: hoy, pob: n }].sort((a, b) => a.fecha < b.fecha ? -1 : 1);
 E.historial = nuevo; E.config.pob = n; E.config.inicio = nuevo[0].fecha; 
 // Nombres añadidos después: solo semillas (el mismo cálculo que hace la página), nunca usuarios en claro
-const ya = new Set(E.censo.map(x => motor$(x.u))); for (const x of JSON.parse(fs.readFileSync(en('herramientas/nombres.json')))) if (!ya.has(x.s)) { ya.add(x.s); E.censo.push({ u: x.s, n: Math.max(0, ...E.censo.map(y => y.n)) + 1, ts: Date.parse(x.dia + 'T12:00:00Z'), ...(x.g ? { g: x.g } : {}) }); }
+const ya = new Map(E.censo.map(x => [motor$(x.u), x])); for (const x of JSON.parse(fs.readFileSync(en('herramientas/nombres.json')))) if (ya.has(x.s)) { if (x.g) ya.get(x.s).g = x.g; } else { E.censo.push({ u: x.s, n: Math.max(0, ...E.censo.map(y => y.n)) + 1, ts: Date.parse(x.dia + 'T12:00:00Z'), ...(x.g ? { g: x.g } : {}) }); ya.set(x.s, E.censo[E.censo.length - 1]); }
 E.censo = E.censo.filter(x => x.n <= n); console.log('Con nombre: ' + E.censo.length);
 const tmp = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP || '/tmp', 'planeta-')), dir = path.join(tmp, 'motor'); fs.mkdirSync(dir); fs.symlinkSync(en('publico'), path.join(tmp, 'publico'));
 fs.writeFileSync(path.join(dir, 'mundo.js'), motor.mundo); fs.writeFileSync(path.join(dir, 'publica.js'), motor.publica); fs.writeFileSync(path.join(dir, 'estado.json'), JSON.stringify(E));

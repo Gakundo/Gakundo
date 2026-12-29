@@ -4,7 +4,7 @@
   const TAU = Math.PI * 2, M = g.Motor;
   // x: herramientas que presta planeta3d.js
   function crear(x) {
-    const { T, R, esc3, pon, marco, mover, alt, hum, V, movil, quieto } = x, cielo = new T.Group(); esc3.add(cielo);
+    const { T, R, esc3, pon, marco, mover, alt, hum, V, movil, quieto, rel } = x, cielo = new T.Group(); esc3.add(cielo);
     const lona = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); return new T.CanvasTexture(c); };
 
     // ---- iconos sobre las cabezas
@@ -16,7 +16,7 @@
       hola: globo(letra('¡Hola!', '#0b2529', 32)), risa: globo(letra('¡Ja, ja!', '#a83320', 28)), rayo: globo(letra('¡!', '#c9452d', 66)), nota: globo(letra('♪', '#0f4b50', 72)),
       estrella: lona(128, 128, c => { c.fillStyle = '#ffd24a'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU - Math.PI / 2, r = i % 2 ? 24 : 58; c.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } c.fill(); })
     };
-    const sprites = [...Array(12)].map(() => { const s = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthWrite: false })); s.visible = false; esc3.add(s); return s; }); let ns = 0;
+    const sprites = [...Array(12)].map(() => { const s = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthWrite: false })); s.visible = false; s.layers.set(1); esc3.add(s); return s; }); let ns = 0;
     const pelota = []; for (let i = 0; i < 4; i++) { const o = new T.Group(); pon(o, 'bola', 0xe8573f, 0, 0, 0, .11); pon(o, 'dona', 0xfff6e8, 0, 0, 0, .1, .1, .1); o.visible = false; esc3.add(o); pelota.push(o); } let np = 0;
     const DE = { abrazo: 'corazon', amor: 'corazon', charla: 'charla', saludo: 'hola', pelea: 'rayo', baile: 'nota', choque: 'estrella', risa: 'risa' };
     // En cada fotograma: empieza(), un gesto por pareja y acaba()
@@ -53,7 +53,7 @@
     // Sigue a su personita con un poco de retraso; si duerme, se tumba junto a la cama
     function sigue(b, f, mx, mz, dt, t, duerme, saca) {
       const u = b.o.userData, tx = duerme ? .35 : mx + (mx > 0 ? -.75 : .75), tz = duerme ? .85 : mz + .5; if (b.x === null) { b.x = tx; b.z = tz; } const dx = tx - b.x, dz = tz - b.z, l = Math.hypot(dx, dz); b.va = l > (b.va ? .12 : .55); if (b.va) { const v = Math.min(l, dt * (u.k === 'tortuga' ? .5 : 1.25)); b.x += dx / l * v; b.z += dz / l * v; b.g = Math.atan2(dx, dz); if (!duerme) saca(b, .2, dx / l * v, dz / l * v); } else if (!duerme) b.g += (Math.atan2(mx - b.x, .9) - b.g) * .04;
-      const w = marco(mover(f, b.x, b.z), f.e); b.o.position.copy(w.d).multiplyScalar(R + .015); b.o.quaternion.copy(w.q).multiply(new T.Quaternion().setFromAxisAngle(V(0, 1, 0), b.g));
+      const w = marco(mover(f, b.x, b.z), f.e); b.o.position.copy(w.d).multiplyScalar(R + .015 + rel(w.d)); b.o.quaternion.copy(w.q).multiply(new T.Quaternion().setFromAxisAngle(V(0, 1, 0), b.g));
       u.pt.forEach((h, i) => h.rotation.x = b.va ? Math.sin(t * 13 + (i % 2 ^ i >> 1) * Math.PI) * .7 : duerme ? 1.45 : 0); u.t.position.y = duerme ? -.06 : b.va && ['conejo', 'gallina', 'pato'].includes(u.k) ? Math.abs(Math.sin(t * 9)) * .09 : 0; if (b.salto) { const e = (t - b.salto) / .9; if (e > 1) b.salto = 0; else { u.t.position.y = Math.abs(Math.sin(e * Math.PI * 2)) * .28; u.t.rotation.y = e * TAU; } } else u.t.rotation.y = 0; if (u.cola) u.cola.rotation.z = duerme ? 0 : Math.sin(t * (u.k === 'perro' ? 14 : 3)) * .5; if (u.cab) u.cab.rotation.x = duerme ? .5 : ['gallina', 'cabra', 'conejo'].includes(u.k) && !b.va && t % 6 < 2.4 ? .7 + Math.sin(t * 9) * .2 : Math.sin(t * .8) * .08;
     }
 
@@ -85,7 +85,7 @@
         else if (a.t === 'ballena') { const u = (t + a.s) % 18, e = u / 4.5; o.visible = lejos && u < 6; if (!o.visible) continue; const s = Math.min(1, e), d = mover(a.f, 0, (s - .5) * 3.4); lleva(o, d, 0, a.f.e); a.b.visible = u < 4.5; a.b.position.y = Math.sin(s * Math.PI) * 2.1 - .5; a.b.rotation.x = (s - .5) * 2; a.h.visible = u > 4.3; a.h.scale.set(.28 + (u - 4.3) * .4, .9 * Math.max(.05, 1 - (u - 4.3) / 1.7), .28 + (u - 4.3) * .4); }
         else if (a.t === 'globo') { o.visible = k < .9 || noche < .9; lleva(o, q2.copy(a.d).applyAxisAngle(a.eje, a.s * .14 + t * a.v % TAU), a.h + Math.sin(t * .5 + a.s) * .3); }
         else if (a.t === 'aves') { const d = q2.copy(a.d).applyAxisAngle(a.eje, a.s + t * a.v % TAU), w = marco(d, a.eje); o.position.copy(d).multiplyScalar(R + a.h); o.quaternion.copy(w.q).multiply(new T.Quaternion().setFromAxisAngle(V(0, 1, 0), Math.PI)); const pl = Math.sin(t * .4 + a.s) > -.2; a.al.forEach((h, j) => { const g2 = pl ? Math.sin(t * 7 + j) * .6 : .12; h[0].rotation.z = -g2; h[1].rotation.z = g2; }); }
-        else if (a.t === 'carro') { const L = a.a1 - a.a0, u = ((t + a.s) * a.v) % (L * 2), id = u < L, an = a.a0 + (id ? u : L * 2 - u), d = q2.copy(a.d).applyAxisAngle(a.eje, an), w = marco(d, a.eje); o.position.copy(d).multiplyScalar(R + .04); o.quaternion.copy(w.q).multiply(new T.Quaternion().setFromAxisAngle(V(0, 1, 0), id ? Math.PI : 0)); }
+        else if (a.t === 'carro') { const L = a.a1 - a.a0, u = ((t + a.s) * a.v) % (L * 2), id = u < L, an = a.a0 + (id ? u : L * 2 - u), d = q2.copy(a.d).applyAxisAngle(a.eje, an), w = marco(d, a.eje); o.position.copy(d).multiplyScalar(R + .06 + rel(d)); o.quaternion.copy(w.q).multiply(new T.Quaternion().setFromAxisAngle(V(0, 1, 0), id ? Math.PI : 0)); }
       }
       if (senal) { const p = .35 + .65 * Math.pow(.5 + .5 * Math.sin(t * 1.5), 2); senal.h.material.uniforms.p.value = p * (1 - k * .5); senal.l.scale.setScalar(.16 + p * .12 + (1 - k) * .7); }
       { const c = Math.floor(t / 11), u = t % 11, r = M.azar(c + 5); if (!quieto && u < 1.1 && lejos) { const a = r() * TAU, y = .15 + r() * .5; fugaz.visible = true; q1.set(1, 0, 0).applyQuaternion(cam.quaternion); q2.set(0, 1, 0).applyQuaternion(cam.quaternion); fugaz.quaternion.copy(cam.quaternion).multiply(new T.Quaternion().setFromAxisAngle(V(0, 0, 1), -.5 + r() * .3)); fugaz.position.copy(cam.position).normalize().multiplyScalar(-160).addScaledVector(q1, (Math.cos(a) * .9) * 150 + u * 90).addScaledVector(q2, y * 170 - u * 42); fugaz.material.opacity = Math.sin(u / 1.1 * Math.PI) * .9; } else fugaz.visible = false; }

@@ -10,6 +10,8 @@ Un planeta vacío. Cada seguidor, un habitante. Al millón… la catástrofe.
 - `motor.js`: habitantes, turnos, personalidades y vínculos. El mismo usuario es siempre la misma personita.
 - `planeta.js`: dibuja el planeta, siempre con el mismo encuadre.
 - `planeta3d.js`: el planeta en 3D y en directo. Al buscar un usuario, la cámara vuela hasta su personita y la sigue.
+- `cuerpo3d.js`: las personitas esculpidas en una sola malla con esqueleto, las copas de los árboles y las mantas.
+- `optica.js`: la luz y la imagen: sombras suaves, dispersión interna, luz del borde, reflejo del mar, oclusión ambiental, contorno de tinta, niebla, resplandor y tono. La calidad baja sola si el aparato no llega; se puede fijar con `?calidad=alta`, `media` o `baja`.
 - `vida3d.js`: mascotas, gestos entre personitas, barcos, globos, aves, lluvia y nieve.
 - `sonido.js`: voces de las personitas y animales, generadas por código.
 - `three.min.js`: biblioteca Three.js r149 (licencia MIT).

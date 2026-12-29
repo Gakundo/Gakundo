@@ -1,0 +1,33 @@
+name: Planeta diario
+on:
+  schedule:
+    - cron: '37 4 * * *'
+  workflow_dispatch:
+  push:
+    branches: [claude/confident-goodall-p13k1p]
+    paths: [herramientas/encendido.txt, .github/workflows/planeta-diario.yml]
+permissions:
+  contents: write
+  pages: write
+concurrency: planeta-diario
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node herramientas/diario.mjs
+        env:
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+          PLANETA_MOTOR: ${{ secrets.PLANETA_MOTOR }}
+      - name: Subir la página si ha cambiado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add index.html herramientas
+          git diff --cached --quiet && exit 0
+          git -c user.name=planeta -c user.email=planeta@users.noreply.github.com commit -qm "Censo diario"
+          git push -q
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent

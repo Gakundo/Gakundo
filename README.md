@@ -18,6 +18,6 @@ Un planeta vacío. Cada seguidor, un habitante. Al millón… la catástrofe.
 - `ficha.js`: la escena y la ficha de cada personita.
 - `datos.js`: el estado del día. Ahora contiene datos de ejemplo.
 
-## Actualización diaria
+## Censo de cada hora
 
-`herramientas/diario.mjs` lee cada día el número de seguidores con la API oficial de Instagram y vuelve a generar `index.html`. Se enciende escribiendo `si` en `herramientas/encendido.txt`.
+`herramientas/diario.mjs` lee cada hora el número de seguidores con la API oficial de Instagram y vuelve a generar `index.html`. Se enciende escribiendo `si` en `herramientas/encendido.txt`.

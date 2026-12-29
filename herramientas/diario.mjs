@@ -1,4 +1,4 @@
-// Actualización diaria: lee los seguidores y vuelve a generar la página. Solo escribe si encendido.txt dice «si».
+// Censo de cada hora: lee los seguidores y vuelve a generar la página. Solo escribe si encendido.txt dice «si».
 // Las reglas del planeta llegan cifradas en el secreto PLANETA_MOTOR. Los registros son públicos: nunca se muestra su contenido.
 import fs from 'node:fs'; import path from 'node:path'; import { gunzipSync } from 'node:zlib'; import { spawnSync } from 'node:child_process';
 import { seguidores } from './seguidores.mjs';

@@ -1,7 +1,7 @@
-name: Planeta diario
+name: Censo del planeta
 on:
   schedule:
-    - cron: '37 4 * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
   push:
     branches: [claude/confident-goodall-p13k1p]
@@ -28,6 +28,6 @@ jobs:
         run: |
           git add index.html herramientas
           git diff --cached --quiet && exit 0
-          git -c user.name=planeta -c user.email=planeta@users.noreply.github.com commit -qm "Censo diario"
+          git -c user.name=planeta -c user.email=planeta@users.noreply.github.com commit -qm "Censo de cada hora"
           git push -q
           gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent

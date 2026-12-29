@@ -306,6 +306,8 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 
   }
 
   // Vínculos simétricos: si 12 es amiga de 13, 13 es amiga de 12.
+  // Personitas sin historia de amor, por decisión propia (semillas)
+  const SIN_AMOR = new Set([5757322915084093]);
   function vinculos(p, mundo, buscar) {
     if (!p.n) return [];
     const max = mundo.maxN || mundo.pob, out = [];
@@ -318,7 +320,7 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 
     };
     for (const [tipo, k, prob] of [['amistad', 1, 1], ['rivalidad', 6, .6], ['amor', 11, .4]]) {
       const m = par(k); if (!m || clave(tipo, m) > prob) continue;
-      const q = buscar(m); if (!q) continue;
+      const q = buscar(m); if (!q || (tipo === 'amor' && (SIN_AMOR.has(p.semilla) || SIN_AMOR.has(q.semilla)))) continue;
       out.push({ tipo, n: m, p: q, texto: elige(TX[tipo], clave(tipo + 'x', m)) });
     }
     return out;
@@ -1556,7 +1558,7 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 
   }
   g.Planeta3D = { crear };
 })(window);
-</script><script>window.PLANETA={"v":1,"fecha":"2026-12-29","dia":1,"pob":104,"fase":"La primera aldea","faltan":999896,"relato":"Día 1. 104 habitantes.\n\nEn la aldea ya hay más tejados que hogueras.\n\nUna personita pescadora y valiente ha sacado a tres personas de un derrumbe. No quiere que se sepa.\n\n¿Quién será el siguiente?","ejemplo":false,"prep":[["Refugios",8],["Alerta",10],["Salud",5],["Reservas",21],["Unión",13]],"problemas":["Hay muy pocas manos para curar.","Hay más habitantes que techos seguros.","Nadie sabe leer las señales del cielo."],"construcciones":[["hogueras","2"],["casas","29"],["taller","1"]],"roles":[["Agricultura",26],["Pesca",16],["Construcción",12],["Exploración",12],["Arte",9],["Guardia",7],["Enseñanza",7],["Ciencia",5],["Cocina",4],["Medicina",3],["Ingeniería",3]],"bandos":51,"destacados":[["La primera persona en llegar","Una personita cocinera y bromista"],["Construyó la primera casa","Una personita constructora y competitiva"],["Encendió el primer telescopio","Una personita científica y perezosa"],["Dibujó el primer mapa","Una personita exploradora y valiente"],["Provocó un incendio y descubrió el vidrio","Una personita pescadora y caótica"],["Llegó en el puesto 100","Una personita pescadora y valiente"]],"decisiones":[],"vista":{"pob":104,"situacion":"normal","tipo":"","dano":0,"obras":[],"pasado":false},"mundo":{"pob":104,"tz":"Europe/Madrid","voc":[],"turnos":[],"ciudades":[],"situacion":"normal","millon":null,"maxN":104},"censo":"1kostmtyv5p,g28 1sx0k1qpnl2,g28 1fe75p9uzcq,g28 1ohpkpq363d,g28 1j6qi1yg9fm,g28 bttx0agqnm,g28 a6ypm24dvf,g28 1m2qu8rljkv,g28 13zbtspcfzn,g28 1vza1b1jjc0,g28 2cvjwy3obpz,g28 cbhhpjnyvr,g28","gen":{},"bajas":""};</script>
+</script><script>window.PLANETA={"v":1,"fecha":"2026-12-29","dia":1,"pob":104,"fase":"La primera aldea","faltan":999896,"relato":"Día 1. 104 habitantes.\n\nEn la aldea ya hay más tejados que hogueras.\n\nUna personita pescadora y valiente ha sacado a tres personas de un derrumbe. No quiere que se sepa.\n\n¿Quién será el siguiente?","ejemplo":false,"prep":[["Refugios",8],["Alerta",10],["Salud",5],["Reservas",21],["Unión",13]],"problemas":["Hay muy pocas manos para curar.","Hay más habitantes que techos seguros.","Nadie sabe leer las señales del cielo."],"construcciones":[["hogueras","2"],["casas","29"],["taller","1"]],"roles":[["Agricultura",26],["Pesca",16],["Construcción",12],["Exploración",12],["Arte",9],["Guardia",7],["Enseñanza",7],["Ciencia",5],["Cocina",4],["Medicina",3],["Ingeniería",3]],"bandos":51,"destacados":[["La primera persona en llegar","Una personita cocinera y bromista"],["Construyó la primera casa","Una personita constructora y competitiva"],["Encendió el primer telescopio","Una personita científica y perezosa"],["Dibujó el primer mapa","Una personita exploradora y valiente"],["Provocó un incendio y descubrió el vidrio","Una personita pescadora y caótica"],["Llegó en el puesto 100","Una personita pescadora y valiente"]],"decisiones":[],"vista":{"pob":104,"situacion":"normal","tipo":"","dano":0,"obras":[],"pasado":false},"mundo":{"pob":104,"tz":"Europe/Madrid","voc":[],"turnos":[],"ciudades":[],"situacion":"normal","millon":null,"maxN":104},"censo":"1kostmtyv5p,g28 1sx0k1qpnl2,g28 1fe75p9uzcq,g28 1ohpkpq363d,g28 1j6qi1yg9fm,g28 bttx0agqnm,g28 a6ypm24dvf,g28 1m2qu8rljkv,g28 13zbtspcfzn,g28 1vza1b1jjc0,g28 2cvjwy3obpz,g28 cbhhpjnyvr,g28","gen":{"m":"1"},"bajas":""};</script>
 <script>{
 const D=window.PLANETA,{num,esc,norm,valido}=Motor,$=i=>document.getElementById(i),censo=Motor.leerCenso(D.censo),bajas=new Set((D.bajas||'').split(' ').filter(Boolean).map(x=>parseInt(x,36)));
 const mundo={...D.mundo,pob:D.pob};let marca=null,actual=null;

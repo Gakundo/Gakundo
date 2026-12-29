@@ -1,0 +1,18 @@
+name: Prueba de mensajes (solo lectura)
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/confident-goodall-p13k1p]
+    paths: [herramientas/prueba-mensajes.mjs]
+permissions:
+  contents: read
+jobs:
+  leer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: node herramientas/prueba-mensajes.mjs
+        env:
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}

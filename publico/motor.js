@@ -125,7 +125,7 @@
     for (const [q, v] of [['valiente', .3], ['curiosa', .3], ['aventurera', .3], ['competitiva', .3], ['caótica', .2], ['miedosa', -.4], ['tranquila', -.3], ['hogareña', -.3], ['ordenada', -.2], ['generosa', -.2]]) if (tiene(q)) b += v;
     return { semilla, n: n || null, rol, turno, rasgos, tiene, mania: manias, sueno, bando: b > 0 ? 'millon' : 'freno', aspecto: { piel: r(), pelo: r(), peinado: r(), ropa: r(), ojos: r() } };
   }
-  const semillaUsuario = u => huella('gakundo:' + norm(u));
+  const semillaUsuario = u => typeof u === 'number' ? u : huella('gakundo:' + norm(u));
   const semillaNumero = n => huella('gakundo#' + n);
 
   // Hora del planeta

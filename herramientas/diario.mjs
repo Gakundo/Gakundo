@@ -1,7 +1,8 @@
 // Censo de cada hora: lee los seguidores y vuelve a generar la página. Solo escribe si encendido.txt dice «si».
 // Las reglas del planeta llegan cifradas en el secreto PLANETA_MOTOR. Los registros son públicos: nunca se muestra su contenido.
 import fs from 'node:fs'; import path from 'node:path'; import { gunzipSync } from 'node:zlib'; import { spawnSync } from 'node:child_process';
-import { seguidores } from './seguidores.mjs';
+import { seguidores } from './seguidores.mjs'; import '../publico/motor.js';
+const motor$ = globalThis.Motor.semillaUsuario;
 const raiz = path.resolve(import.meta.dirname, '..'), en = p => path.join(raiz, p), HIST = en('herramientas/historial.json');
 const encendido = /^s[ií]/i.test(fs.readFileSync(en('herramientas/encendido.txt'), 'utf8').trim()), prueba = process.argv.indexOf('--prueba');
 const corta = t => { console.error(t); process.exit(1); };
@@ -16,7 +17,10 @@ const hist = fs.existsSync(HIST) ? JSON.parse(fs.readFileSync(HIST)) : [], E = m
 if (n >= 1e6) corta('¡El millón! Este paso se hace a mano.');
 if (ult && ult.pob >= 50 && n < ult.pob / 2) corta('La cifra ha caído más de la mitad en un día. No cambio nada hasta que alguien lo revise.');
 const nuevo = [...hist.filter(h => h.fecha !== hoy), { fecha: hoy, pob: n }].sort((a, b) => a.fecha < b.fecha ? -1 : 1);
-E.historial = nuevo; E.config.pob = n; E.config.inicio = nuevo[0].fecha; E.censo = E.censo.filter(x => x.n <= n);
+E.historial = nuevo; E.config.pob = n; E.config.inicio = nuevo[0].fecha; 
+// Nombres añadidos después: solo semillas (el mismo cálculo que hace la página), nunca usuarios en claro
+const ya = new Set(E.censo.map(x => motor$(x.u))); for (const x of JSON.parse(fs.readFileSync(en('herramientas/nombres.json')))) if (!ya.has(x.s)) { ya.add(x.s); E.censo.push({ u: x.s, n: Math.max(0, ...E.censo.map(y => y.n)) + 1, ts: Date.parse(x.dia + 'T12:00:00Z'), ...(x.g ? { g: x.g } : {}) }); }
+E.censo = E.censo.filter(x => x.n <= n); console.log('Con nombre: ' + E.censo.length);
 const tmp = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP || '/tmp', 'planeta-')), dir = path.join(tmp, 'motor'); fs.mkdirSync(dir); fs.symlinkSync(en('publico'), path.join(tmp, 'publico'));
 fs.writeFileSync(path.join(dir, 'mundo.js'), motor.mundo); fs.writeFileSync(path.join(dir, 'publica.js'), motor.publica); fs.writeFileSync(path.join(dir, 'estado.json'), JSON.stringify(E));
 const r = spawnSync(process.execPath, [path.join(dir, 'publica.js'), path.join(dir, 'estado.json')], { encoding: 'utf8', maxBuffer: 2 ** 26, env: { PATH: process.env.PATH } }); fs.rmSync(tmp, { recursive: true });

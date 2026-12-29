@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [claude/confident-goodall-p13k1p]
-    paths: [herramientas/encendido.txt, .github/workflows/planeta-diario.yml]
+    paths: [herramientas/encendido.txt, herramientas/nombres.json, herramientas/diario.mjs, .github/workflows/planeta-diario.yml]
 permissions:
   contents: write
   pages: write

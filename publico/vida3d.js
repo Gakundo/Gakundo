@@ -20,13 +20,20 @@
     const pelota = []; for (let i = 0; i < 4; i++) { const o = new T.Group(); pon(o, 'bola', 0xe8573f, 0, 0, 0, .11); pon(o, 'dona', 0xfff6e8, 0, 0, 0, .1, .1, .1); o.visible = false; esc3.add(o); pelota.push(o); } let np = 0;
     const DE = { abrazo: 'corazon', amor: 'corazon', charla: 'charla', saludo: 'hola', pelea: 'rayo', baile: 'nota', choque: 'estrella', risa: 'risa' };
     // En cada fotograma: empieza(), un gesto por pareja y acaba()
-    const empieza = () => { ns = np = 0; };
-    function gesto(f, tipo, cx, cz, sep, t, s) {
-      const d = mover(f, cx, cz); if (tipo === 'juego') { const o = pelota[np++]; if (!o) return; const u = (t * .8 + s) % 2, e = u < 1 ? u : 2 - u; o.visible = true; o.position.copy(mover(f, cx + (e * 2 - 1) * (sep - .22), cz + .06)).multiplyScalar(R + .5 + Math.sin(e * Math.PI) * .75); o.rotation.x = t * 5; return; }
-      const q = sprites[ns++]; if (!q) return; const u = (t * .45 + s) % 1, m = ICONO[DE[tipo]]; if (q.material.map !== m) { q.material.map = m; q.material.needsUpdate = true; } q.visible = true; const sube = ['abrazo', 'amor'].includes(tipo);
+    const empieza = () => { ns = np = ng = 0; };
+    function gesto(f, m, t, s) {
+      const { gesto: tipo, cx, cz, sep, ux, uz } = m, sg = m.lado < 0 ? 1 : -1, d = mover(f, cx, cz); if (tipo === 'juego') { const o = pelota[np++]; if (!o) return; const u = (t * .8) % 2, e = u < 1 ? u : 2 - u; o.visible = true; o.position.copy(mover(f, cx + ux * sg * (e * 2 - 1) * (sep - .22), cz + uz * sg * (e * 2 - 1) * (sep - .22))).multiplyScalar(R + .5 + Math.sin(e * Math.PI) * .75); o.rotation.x = t * 5; return; }
+      const q = sprites[ns++]; if (!q) return; const u = (t * .45 + s) % 1, im = ICONO[DE[tipo]]; if (q.material.map !== im) { q.material.map = im; q.material.needsUpdate = true; } q.visible = true; const sube = ['abrazo', 'amor'].includes(tipo);
       q.position.copy(d).multiplyScalar(R + 1.2 + (sube ? u * .35 : Math.sin(t * 3 + s) * .03)); q.material.opacity = sube ? Math.sin(u * Math.PI) : 1; q.scale.setScalar(tipo === 'charla' || tipo === 'baile' || tipo === 'pelea' ? .36 : .42);
     }
-    const acaba = () => { for (let i = ns; i < sprites.length; i++) sprites[i].visible = false; for (let i = np; i < pelota.length; i++) pelota[i].visible = false; };
+    const icono = (cual, pos, d, u) => { const q = sprites[ns++]; if (!q) return; const m = ICONO[cual]; if (q.material.map !== m) { q.material.map = m; q.material.needsUpdate = true; } q.visible = true; q.position.copy(pos).addScaledVector(d, u * .3); q.material.opacity = Math.min(1, (1 - u) * 3); q.scale.setScalar(.34); };
+
+    // ---- lo que salta, cae o salpica cuando alguien toca el entorno
+    const NG = 72, granos = new T.InstancedMesh(new T.SphereGeometry(1, 7, 5), new T.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: .12 }), NG), gm = new T.Matrix4(), gc = new T.Color(), gq = new T.Quaternion(), gv = V(); let ng = 0; granos.frustumCulled = false; granos.setColorAt(0, gc.set(0xffffff)); granos.count = 0; esc3.add(granos);
+    // delante, altura, recorrido hacia delante, altura extra, abanico, tamaño, segundos y colores
+    const FX = { agua: [.35, .5, .55, -.45, .16, .028, .7, [0x9fe0e6, 0x6fc7c9]], hojas: [.75, 1.9, .1, -1.8, .7, .06, 2.2, [0x5f9b62, 0xf2b84b, 0x7fae5c]], salpica: [1.7, .05, .1, .5, .35, .04, .9, [0xe8fbf6, 0x9fe0e6]], chispas: [.75, .5, .1, .8, .25, .024, .9, [0xffc04a, 0xff7a3a]], humo: [.85, .75, .1, 1, .2, .07, 1.6, [0xb58ad0, 0x7fd0c4]], nieve: [.6, .5, .3, -.4, .35, .04, .9, [0xffffff, 0xe3f1f4]], polvo: [.7, .1, .15, .4, .4, .05, 1, [0xd9a98a, 0xe9c9ae]], petalos: [.4, .4, .2, .9, .4, .04, 1.8, [0xf0739a, 0xf2b84b, 0xfff3e2]], brillo: [.1, 1.35, 0, .5, .5, .03, 1.6, [0xffe27a, 0xfff6d0]] };
+    function salta(tipo, f, x0, z0, g2, t, s) { const e = FX[tipo]; if (!e) return; for (let i = 0; i < 12 && ng < NG; i++) { const u = (t / e[6] + i / 12 + s) % 1, a = Math.sin(i * 12.9 + s) * 1.0, b = Math.sin(i * 7.7 + 2), fd = e[0] + e[2] * u + b * e[4] * .5, la = a * e[4] * (.4 + u * .6), y = Math.max(.02, e[1] + e[3] * u + (tipo === 'salpica' ? -u * u * .5 : tipo === 'agua' ? Math.sin(u * 3) * .08 : 0)); gv.copy(mover(f, x0 + Math.sin(g2) * fd + Math.cos(g2) * la, z0 + Math.cos(g2) * fd - Math.sin(g2) * la)).multiplyScalar(R + y); const r = e[5] * Math.sin(Math.PI * Math.min(1, u * .9 + .1)); gm.makeScale(r, r, r).setPosition(gv); granos.setMatrixAt(ng, gm); granos.setColorAt(ng++, gc.set(e[7][i % e[7].length])); } }
+    const acaba = () => { granos.count = ng; if (ng) { granos.instanceMatrix.needsUpdate = granos.instanceColor.needsUpdate = true; } for (let i = ns; i < sprites.length; i++) sprites[i].visible = false; for (let i = np; i < pelota.length; i++) pelota[i].visible = false; };
 
     // ---- mascotas
     const PELAJE = { perro: [0xc98a4f, 0xfbf0e0, 0x6b4a3a], gato: [0x4a4650, 0xe59a4a, 0xf4ede2], zorro: [0xe2703a], cabra: [0xf4ede2, 0xb99a7c], conejo: [0xe9dccb, 0xa58a78], tortuga: [0x6d9a58], gallina: [0xfbf6ec, 0xb8623c], pato: [0xf6cf4e] };
@@ -44,10 +51,10 @@
       o.userData = u; o.position.set(0, 0, 0); esc3.add(o); return { o, x: null, z: 0, g: 0, ms };
     }
     // Sigue a su personita con un poco de retraso; si duerme, se tumba junto a la cama
-    function sigue(b, f, mx, mz, dt, t, duerme) {
-      const u = b.o.userData, tx = duerme ? .35 : mx + (mx > 0 ? -.75 : .75), tz = duerme ? .85 : mz + .5; if (b.x === null) { b.x = tx; b.z = tz; } const dx = tx - b.x, dz = tz - b.z, l = Math.hypot(dx, dz); b.va = l > (b.va ? .12 : .55); if (b.va) { const v = Math.min(l, dt * (u.k === 'tortuga' ? .5 : 1.25)); b.x += dx / l * v; b.z += dz / l * v; b.g = Math.atan2(dx, dz); } else if (!duerme) b.g += (Math.atan2(mx - b.x, .9) - b.g) * .04;
+    function sigue(b, f, mx, mz, dt, t, duerme, saca) {
+      const u = b.o.userData, tx = duerme ? .35 : mx + (mx > 0 ? -.75 : .75), tz = duerme ? .85 : mz + .5; if (b.x === null) { b.x = tx; b.z = tz; } const dx = tx - b.x, dz = tz - b.z, l = Math.hypot(dx, dz); b.va = l > (b.va ? .12 : .55); if (b.va) { const v = Math.min(l, dt * (u.k === 'tortuga' ? .5 : 1.25)); b.x += dx / l * v; b.z += dz / l * v; b.g = Math.atan2(dx, dz); if (!duerme) saca(b, .2, dx / l * v, dz / l * v); } else if (!duerme) b.g += (Math.atan2(mx - b.x, .9) - b.g) * .04;
       const w = marco(mover(f, b.x, b.z), f.e); b.o.position.copy(w.d).multiplyScalar(R + .015); b.o.quaternion.copy(w.q).multiply(new T.Quaternion().setFromAxisAngle(V(0, 1, 0), b.g));
-      u.pt.forEach((h, i) => h.rotation.x = b.va ? Math.sin(t * 13 + (i % 2 ^ i >> 1) * Math.PI) * .7 : duerme ? 1.45 : 0); u.t.position.y = duerme ? -.06 : b.va && ['conejo', 'gallina', 'pato'].includes(u.k) ? Math.abs(Math.sin(t * 9)) * .09 : 0; if (u.cola) u.cola.rotation.z = duerme ? 0 : Math.sin(t * (u.k === 'perro' ? 14 : 3)) * .5; if (u.cab) u.cab.rotation.x = duerme ? .5 : ['gallina', 'cabra', 'conejo'].includes(u.k) && !b.va && t % 6 < 2.4 ? .7 + Math.sin(t * 9) * .2 : Math.sin(t * .8) * .08;
+      u.pt.forEach((h, i) => h.rotation.x = b.va ? Math.sin(t * 13 + (i % 2 ^ i >> 1) * Math.PI) * .7 : duerme ? 1.45 : 0); u.t.position.y = duerme ? -.06 : b.va && ['conejo', 'gallina', 'pato'].includes(u.k) ? Math.abs(Math.sin(t * 9)) * .09 : 0; if (b.salto) { const e = (t - b.salto) / .9; if (e > 1) b.salto = 0; else { u.t.position.y = Math.abs(Math.sin(e * Math.PI * 2)) * .28; u.t.rotation.y = e * TAU; } } else u.t.rotation.y = 0; if (u.cola) u.cola.rotation.z = duerme ? 0 : Math.sin(t * (u.k === 'perro' ? 14 : 3)) * .5; if (u.cab) u.cab.rotation.x = duerme ? .5 : ['gallina', 'cabra', 'conejo'].includes(u.k) && !b.va && t % 6 < 2.4 ? .7 + Math.sin(t * 9) * .2 : Math.sin(t * .8) * .08;
     }
 
     // ---- cielo, mar y caminos, vistos desde lejos
@@ -94,7 +101,7 @@
       for (let i = 0; i < NP; i++) { const b = base[i]; if (cual === 'lluvia') { const y = 6 - (t * 9 + b[1]) % 6; a.set([b[0] + y * .08, y, b[2], b[0] + y * .08 + .02, y + .26, b[2]], i * 6); } else if (cual === 'nieve') { const y = 6 - (t * (.5 + b[3] * .4) + b[1]) % 6; a.set([b[0] + Math.sin(t * .7 + i) * .3, y, b[2]], i * 3); } else if (i < 34) a.set([b[0] * .7 + Math.sin(t * .5 + i) * .6, .3 + b[1] * .25 + Math.sin(t * .9 + i * 2) * .2, b[2] * .7 + Math.cos(t * .4 + i) * .5], i * 3); else a.set([0, -9, 0], i * 3); }
       p.needsUpdate = true;
     }
-    return { construye, anima, tiempo, bicho, sigue, empieza, gesto, acaba };
+    return { construye, anima, tiempo, bicho, sigue, empieza, gesto, acaba, icono, salta };
   }
   g.Vida3D = { crear };
 })(window);

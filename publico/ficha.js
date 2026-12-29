@@ -40,6 +40,7 @@
   const arbol = (x, y, s, q = '#4f8a5a') => `<g transform="translate(${x} ${y}) scale(${s})">${r(-5, -34, 10, 34, '#7a4a33') + c(0, -62, 34, q) + c(-20, -44, 22, q) + c(20, -44, 22, q) + c(-10, -70, 15, 'rgba(255,255,255,.13)')}</g>`;
   const casita = (x, y, s, luz, t = '#e8573f') => `<g transform="translate(${x} ${y}) scale(${s})">${r(-60, -70, 120, 70, '#fbe6d2') + r(20, -70, 40, 70, 'rgba(20,40,60,.12)') + d('M-74-66L0-122L74-66Z', t) + r(-14, -42, 28, 42, '#7a4a33', 3) + r(-46, -48, 22, 22, luz ? '#ffd76e' : '#7fb9b7', 2) + r(28, -48, 22, 22, luz ? '#ffd76e' : '#7fb9b7', 2)}</g>`;
   function fondo(tipo, noche, pob) {
+    tipo = { hielo: 'monte', pradera: 'bosque' }[tipo] || tipo;
     const grande = pob >= 1e5, S = 300;
     const f = {
       campo: () => [0, 1, 2, 3, 4, 5].map(i => d(`M${i * 150 - 60} 400L${i * 105 + 90} ${S}H${i * 105 + 122}L${i * 150 + 10} 400Z`, 'rgba(90,50,35,.35)')).join('') + Array.from({ length: 16 }, (_, i) => `<g transform="translate(${30 + i * 50} ${S + 8 + i % 3 * 6})">${d('M0 0Q-12-16-3-30Q0-14 0 0Q0-18 9-26Q10-8 0 0Z', '#6fae5c')}</g>`).join('') + casita(120, S, .8, noche),
@@ -88,11 +89,11 @@
   const hh = n => String(n).padStart(2, '0') + ':00';
   // reg: { n, dia, baja } o null · nombrar(n) → texto para otro habitante
   function ficha(usuario, semilla, reg, mundo, buscar, nombrar) {
-    const p = M.persona(semilla, reg && reg.n, mundo), a = M.ahora(p, mundo, Date.now()), T = M.TURNOS[p.turno], vs = M.vinculos(p, mundo, buscar);
+    const p = M.persona(semilla, reg && reg.n, mundo); if (reg && reg.dia) p.llegada = reg.dia; const a = M.ahora(p, mundo, Date.now()), T = M.TURNOS[p.turno], vs = M.vinculos(p, mundo, buscar);
     const hoy = a.hora.dia, dias = reg && reg.dia ? Math.max(0, hoy - reg.dia) : null, bando = p.bando === 'millon' ? 'Quiere llegar al millón' : 'Quiere frenar antes del millón';
     const desde = reg ? (reg.dia ? `${fechaLarga(reg.dia)} (${dias === 0 ? 'hoy' : dias === 1 ? 'ayer' : 'hace ' + num(dias) + ' días'})` : 'Fecha sin registrar') : 'Pendiente del próximo censo';
     const pasa = a.llevan != null ? a.llevan / 8 * 100 : 0;
-    const dat = [['Función', M.ROLES[p.rol].n], ['Turno', `${T.n}, de ${hh(T.ini)} a ${hh(T.fin)}`], ['Habitante desde', desde], ['La profecía', bando], ['Manía', may(p.mania)], ['Sueño', may(p.sueno)]], ms = M.mascota(p), luego = M.despues(p, mundo, Date.now(), 3); dat.push(['Compañía', ms ? ms.texto : 'Va por libre']);
+    const dat = [['Función', M.ROLES[p.rol].n], ['Turno', `${T.n}, de ${hh(T.ini)} a ${hh(T.fin)}`], ['Habitante desde', desde], ['La profecía', bando], ['Manía', may(p.mania)], ['Sueño', may(p.sueno)]], ms = M.mascota(p), luego = M.despues(p, mundo, Date.now(), 3); dat.push(['Compañía', ms ? ms.texto : 'Va por libre']); if (!['catastrofe', 'extincion'].includes(mundo.situacion)) { const e = M.economia(p, hoy, mundo), mo = n => num(n) + (n === 1 ? ' moneda' : ' monedas'); dat.push(['Ahorros', `${mo(e.ahorros)}. Gana ${e.gana} al día`], e.fuera ? ['De viaje', `${may(e.nombre)}. ${e.quedan > 1 ? 'Vuelve en ' + e.quedan + ' días' : 'Vuelve mañana'}`] : ['Próximo viaje', `${may(e.nombre)}. Cuesta ${e.precio} y ${e.faltan > 1 ? 'saldrá en ' + e.faltan + ' días' : 'sale mañana'}`]); }
     return { p, a, html: `<div class="cuadro">${escena(p, a, mundo)}<span class="reloj">${a.hora.texto} en el planeta</span></div>
       <div class="datos"><div><h3>@${esc(usuario)}</h3><p class="quien">${reg && reg.n ? `Habitante número ${num(reg.n)}. ` : ''}Una personita ${M.ROLES[p.rol].adj}, ${lista(p.rasgos.map(x => x.g + ' ' + x.r))}.</p>
       ${reg ? '' : '<p class="aviso">Todavía no figura en el censo. Así será en el planeta en cuanto se registre su llegada.</p>'}

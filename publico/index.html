@@ -23,14 +23,14 @@
 <section class="banda col2"><div><h2>Preparación ante la catástrofe</h2><div class="barras" id="prep"></div></div><div><h2>Dos formas de mirar al millón</h2><div id="bandos"></div><h2 style="margin-top:36px">Problemas de hoy</h2><ul class="limpia" id="prob"></ul></div></section>
 <section class="banda tierra col2"><div><h2>Lo que hacen los habitantes</h2><div class="barras" id="roles"></div></div><div><h2>Lo que se ha levantado</h2><div class="hechos" id="obras"></div><h2 style="margin-top:36px">Nombres para la historia</h2><ul class="limpia" id="dest"></ul></div></section>
 <section class="banda hondo" id="sdec"><h2 style="margin-bottom:14px">Lo que ha decidido la comunidad</h2><ul class="limpia" id="dec"></ul></section>
-<script src="three.min.js"></script><script src="motor.js"></script><script src="planeta.js"></script><script src="ficha.js"></script><script src="vida3d.js"></script><script src="planeta3d.js"></script><script src="datos.js"></script>
+<script src="three.min.js"></script><script src="motor.js"></script><script src="planeta.js"></script><script src="ficha.js"></script><script src="sonido.js"></script><script src="vida3d.js"></script><script src="planeta3d.js"></script><script src="datos.js"></script>
 <script>{
 const D=window.PLANETA,{num,esc,norm,valido}=Motor,$=i=>document.getElementById(i),censo=Motor.leerCenso(D.censo),bajas=new Set((D.bajas||'').split(' ').filter(Boolean).map(x=>parseInt(x,36)));
 const mundo={...D.mundo,pob:D.pob};let marca=null,actual=null;
 const pinta=()=>{if(!P3)Planeta.dibujar($('cv'),D.vista,{marca,suelto:true})};
 $('pob').textContent=num(D.pob);$('linea').textContent=(D.pob===1?'habitante. ':'habitantes. ')+D.fase+'.'+(D.faltan>0?' Faltan '+num(D.faltan)+' para el millón.':'');
 $('relato').textContent=D.relato;$('ej').hidden=!D.ejemplo;
-const porN=n=>{const e=censo.porN.get(n);return Motor.persona(e?e.s:Motor.semillaNumero(n),n,mundo)};
+const porN=n=>{const e=censo.porN.get(n);const q=Motor.persona(e?e.s:Motor.semillaNumero(n),n,mundo);if(e&&e.dia)q.llegada=e.dia;return q};
 const P3=Planeta3D.crear($('globo'),{vista:D.vista,mundo,porN,lado:true,alCargar:q=>{$('carga').hidden=q>=1},alContar:(d,t)=>{$('vivos').textContent=!t?'':D.pob>t?`Ahora ves a ${num(d)} despiertos y ${num(t-d)} durmiendo, de una muestra de ${num(t)} habitantes.`:`Ahora mismo: ${num(d)} despiertos, ${num(t-d)} durmiendo.`}});
 if(!P3){$('carga').hidden=true;$('cv').hidden=false;$('mas').parentNode.hidden=true;pinta()}else $('res').classList.add('viva');
 const calma=matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth';$('vol').onclick=()=>P3.vuelve();$('mas').onclick=()=>P3.acerca(.75);$('menos').onclick=()=>P3.acerca(1.33);

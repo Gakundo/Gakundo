@@ -230,6 +230,7 @@
   }
   // Punto del planeta donde está una personita, en coordenadas del disco
   function sitio(tipo, semilla, pob) {
+    tipo = { hielo: 'monte', pradera: 'monte' }[tipo] || tipo;
     const T = terreno(), a = dado('s', semilla, tipo), b = dado('t', semilla, tipo), nc = pob < 1000 ? 1 : Math.min(T.c.length, 2 + Math.floor((Math.log10(pob) - 3) * 8));
     if (tipo === 'memoria') { const x = Math.cos(a * 6.28) * 1.2, y = Math.sin(a * 6.28) * .26; return [x * .985 - y * .25, y + x * .17]; }
     if (tipo === 'mar' && T.costa.length) return T.costa[Math.floor(a * T.costa.length)];

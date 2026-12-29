@@ -42,3 +42,4 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 
 .carga{position:absolute;z-index:1;inset:auto 0 45%;text-align:center;font:400 22px var(--titulo)}
 .viva .cuadro{display:none}
 .luego b{font-variant-numeric:tabular-nums;margin-right:6px}
+.pista{position:absolute;z-index:2;right:16px;bottom:70px;margin:0;pointer-events:none;background:rgba(6,38,43,.72);color:var(--papel);padding:6px 14px;border-radius:16px;font-size:15px}.globo:not(.cerca) .pista{display:none}

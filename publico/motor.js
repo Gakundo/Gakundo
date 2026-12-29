@@ -169,7 +169,7 @@
     ordenada: 'lo tiene todo alineado', 'caótica': 'acaba de romper algo y quizá de descubrir otra cosa', generosa: 'le hace la mitad del trabajo a quien va retrasado', orgullosa: 'quiere que quede perfecto y que se sepa', competitiva: 'está compitiendo con el equipo de al lado',
     tranquila: 'no se acelera ni con la cuenta atrás', aventurera: 'busca cualquier excusa para alejarse un poco más', 'hogareña': 'cuenta las horas para volver a casa', bromista: 'hace reír a todo el turno', seria: 'no ha levantado la vista en toda la jornada'
   };
-  const SITIOS = { campo: 'los campos de {c}', obra: 'una obra en {c}', clinica: 'la clínica de {c}', monte: 'las montañas', bosque: 'el bosque', mar: 'la costa', taller: 'los talleres de {c}', plaza: 'la plaza de {c}', torre: 'la torre de guardia de {c}', laboratorio: 'el observatorio de {c}', escuela: 'la escuela de {c}', casa: 'su casa, en {c}', cama: 'su cama, en {c}', mirador: 'el mirador sobre {c}', refugio: 'un refugio de {c}', memoria: 'el cielo del planeta' };
+  const SITIOS = { campo: 'los campos de {c}', obra: 'una obra en {c}', clinica: 'la clínica de {c}', monte: 'las montañas', bosque: 'el bosque', mar: 'la costa', taller: 'los talleres de {c}', plaza: 'la plaza de {c}', torre: 'la torre de guardia de {c}', laboratorio: 'el observatorio de {c}', escuela: 'la escuela de {c}', casa: 'su casa, en {c}', cama: 'su cama, en {c}', mirador: 'el mirador sobre {c}', refugio: 'un refugio de {c}', memoria: 'el cielo del planeta', hielo: 'las tierras heladas', pradera: 'la gran pradera' };
 
   function ciudadDe(p, mundo) {
     const c = mundo.ciudades || [], v = c.filter(x => !p.n || x.desde <= Math.max(p.n * 20, 1000));
@@ -193,6 +193,12 @@
       if (deTurno && !m) return fin('refugio', v ? 'sostiene la puerta del refugio para que entre todo el mundo' : ge ? 'vuelve a por quienes se han quedado atrás' : 'guía a su equipo hacia los refugios', 0, { enTurno: true, estado: 'De turno cuando llegó', pose: 'trabajo', motivo: v ? 'Es valiente y le tocó estar de turno: reaccionó al instante.' : 'Estaba de turno cuando llegó la catástrofe y reaccionó al instante.' });
       if (deTurno) return fin('refugio', 'se ha escondido bajo su mesa de trabajo', 0, { enTurno: true, estado: 'De turno cuando llegó', motivo: 'Estaba de turno, pero es miedosa y el cuerpo no le responde.' });
       return fin('casa', m ? 'no se atreve a abrir la puerta' : 'corre para incorporarse a su puesto', 0, { enTurno: false, estado: 'Fuera de turno', pose: 'andar', motivo: m ? 'Descansaba cuando empezó. Es miedosa y tardará en salir.' : 'Descansaba cuando empezó: tardará en llegar a su puesto.' });
+    }
+    const eco = economia(p, t.dia, mundo);
+    if (eco.fuera) {
+      const D = DESTINOS[eco.destino], cc = eco.ciudad || c, via = { destino: eco.destino, vuelta: eco.vuelta }, motivo = `Ha ahorrado ${eco.precio} monedas para este viaje. ${eco.quedan > 1 ? 'Volverá en ' + eco.quedan + ' días.' : 'Mañana vuelve a casa.'}`, lugar = may(eco.nombre);
+      if (entre(t.h, T.dormir, T.dormir + 8)) return fin('cama', 'duerme lejos de casa', t.h, { pose: 'cama', enTurno: false, estado: 'De viaje', viaje: via, lugar, motivo });
+      return fin(eco.destino === 'ciudad' ? 'plaza' : eco.destino, elige(D.t, r()).replace(/\{c\}/g, cc), t.h, { enTurno: false, estado: 'De viaje', viaje: via, lugar, motivo });
     }
     if (enTurno) {
       const nivel = ROLES[p.rol].t.filter(x => x[0] <= pob), rec = nivel.slice(pob >= 1e5 ? -2 : -3), tr = elige(rec, r());
@@ -235,6 +241,23 @@
   const BICHOS = [['perro', 'Un perro llamado'], ['gato', 'Un gato llamado'], ['zorro', 'Un zorro llamado'], ['cabra', 'Una cabra llamada'], ['conejo', 'Un conejo llamado'], ['tortuga', 'Una tortuga llamada'], ['gallina', 'Una gallina llamada'], ['pato', 'Un pato llamado']];
   const NOMBRES = ['Bruma', 'Lenteja', 'Cometa', 'Tizón', 'Nube', 'Pan', 'Órbita', 'Musgo', 'Chispa', 'Domingo', 'Miga', 'Eco', 'Trueno', 'Canela', 'Botón', 'Luna', 'Rábano', 'Polvo', 'Farol', 'Pelusa'];
   function mascota(p) { if (dado('mascota', p.semilla) < .22) return null; const b = elige(BICHOS, dado('bicho', p.semilla)), n = elige(NOMBRES, dado('nombre', p.semilla)); return { tipo: b[0], nombre: n, texto: b[1] + ' ' + n }; }
+  // Economía: cada jornada deja unas monedas; al reunir el precio del viaje se marcha unos días y vuelve a empezar
+  const SUELDO = { agricultura: 7, construccion: 9, medicina: 11, exploracion: 8, pesca: 7, ingenieria: 12, arte: 5, guardia: 8, ciencia: 11, ensenanza: 9, cocina: 8 };
+  const DESTINOS = {
+    hielo: { n: 'las tierras heladas', t: ['remata un muñeco de nieve', 'busca su reflejo en el hielo', 'prueba la nieve y pone cara rara'] },
+    pradera: { n: 'la gran pradera', t: ['rueda colina abajo', 'recoge flores que en casa no hay', 'monta su tienda, al segundo intento'] },
+    mar: { n: 'la costa del otro lado', t: ['hace rebotar piedras en el agua', 'mira un mar que no conocía', 'escribe su nombre en la arena'] },
+    monte: { n: 'las montañas lejanas', t: ['sube despacio hasta la cima', 'grita para oír el eco', 'colecciona piedras raras'] },
+    ciudad: { n: '', t: ['se pierde a propósito por las calles de {c}', 'compra un recuerdo en {c}', 'prueba la comida de {c}'] }
+  };
+  function economia(p, dia, mundo) {
+    const s = p.semilla, si = (q, v) => p.tiene(q) ? v : 0, gana = Math.max(3, (SUELDO[p.rol] || 8) + si('trabajadora', 3) - si('perezosa', 2) + si('ordenada', 1) + si('práctica', 1) - si('generosa', 2) - si('caótica', 1));
+    let precio = Math.round((60 + dado('precio', s) * 90) * (p.tiene('aventurera') ? .7 : p.tiene('hogareña') ? 1.6 : 1) * (p.tiene('miedosa') ? 1.3 : 1) / 5) * 5; precio = Math.max(5 * gana, Math.min(40 * gana, precio));
+    const ahorra = Math.ceil(precio / gana), dura = 1 + Math.floor(dado('dura', s) * 3), ciclo = ahorra + dura, total = p.llegada ? Math.max(0, dia - p.llegada) : dia + Math.floor(dado('fase', s) * ciclo), pos = total % ciclo, vuelta = Math.floor(total / ciclo), fuera = pos >= ahorra;
+    const op = Object.keys(DESTINOS).filter(k => k !== 'ciudad' || (mundo.pob || 0) >= 1000), destino = elige(op, dado('destino', s, vuelta)); let c = '';
+    if (destino === 'ciudad') { const otras = (mundo.ciudades || []).filter(x => x.n !== ciudadDe(p, mundo)); c = otras.length ? elige(otras, dado('cual', s, vuelta)).n : 'otra ciudad'; }
+    return { gana, precio, fuera, destino, vuelta, ciudad: c, nombre: c || DESTINOS[destino].n, ahorros: Math.round(fuera ? precio * (1 - (pos - ahorra + 1) / dura) : Math.min(precio, pos * gana)), faltan: ahorra - pos, quedan: ciclo - pos };
+  }
   // Lo que queda de día: los próximos cambios de actividad
   function despues(p, mundo, ts, cuantos) {
     if (['catastrofe', 'extincion'].includes(mundo.situacion)) return []; const out = []; let ant = ahora(p, mundo, ts); const t0 = ts - (ts % 6e5);
@@ -256,5 +279,5 @@
     let prev = 0; return lista.map(x => { const e = x.s.toString(36) + ',' + (x.dia ? x.dia.toString(36) : '') + (x.n === prev + 1 ? '' : ',' + x.n.toString(36)); prev = x.n; return e; }).join(' ');
   }
 
-  g.Motor = { norm, valido, huella, azar, dado, elige, ROLES, IDS, TURNOS, persona, semillaUsuario, semillaNumero, hora, turnoDeHora, ahora, vinculos, mascota, despues, pesosRol, pesosTurno, FASES, num, esc, may, leerCenso, escribirCenso, oleada };
+  g.Motor = { norm, valido, huella, azar, dado, elige, ROLES, IDS, TURNOS, persona, semillaUsuario, semillaNumero, hora, turnoDeHora, ahora, vinculos, mascota, despues, economia, pesosRol, pesosTurno, FASES, num, esc, may, leerCenso, escribirCenso, oleada };
 })(typeof window !== 'undefined' ? window : globalThis);

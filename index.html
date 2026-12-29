@@ -48,6 +48,7 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 
 .carga{position:absolute;z-index:1;inset:auto 0 45%;text-align:center;font:400 22px var(--titulo)}
 .viva .cuadro{display:none}
 .luego b{font-variant-numeric:tabular-nums;margin-right:6px}
+.pista{position:absolute;z-index:2;right:16px;bottom:70px;margin:0;pointer-events:none;background:rgba(6,38,43,.72);color:var(--papel);padding:6px 14px;border-radius:16px;font-size:15px}.globo:not(.cerca) .pista{display:none}
 </style>
 <style>
 .inicio{height:min(88svh,820px);min-height:560px}.texto{position:absolute;z-index:2;left:max(16px,calc((100vw - 1200px)/2));top:50%;transform:translateY(-50%);width:min(430px,42vw);transition:opacity .5s}
@@ -244,7 +245,7 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 
     ordenada: 'lo tiene todo alineado', 'caótica': 'acaba de romper algo y quizá de descubrir otra cosa', generosa: 'le hace la mitad del trabajo a quien va retrasado', orgullosa: 'quiere que quede perfecto y que se sepa', competitiva: 'está compitiendo con el equipo de al lado',
     tranquila: 'no se acelera ni con la cuenta atrás', aventurera: 'busca cualquier excusa para alejarse un poco más', 'hogareña': 'cuenta las horas para volver a casa', bromista: 'hace reír a todo el turno', seria: 'no ha levantado la vista en toda la jornada'
   };
-  const SITIOS = { campo: 'los campos de {c}', obra: 'una obra en {c}', clinica: 'la clínica de {c}', monte: 'las montañas', bosque: 'el bosque', mar: 'la costa', taller: 'los talleres de {c}', plaza: 'la plaza de {c}', torre: 'la torre de guardia de {c}', laboratorio: 'el observatorio de {c}', escuela: 'la escuela de {c}', casa: 'su casa, en {c}', cama: 'su cama, en {c}', mirador: 'el mirador sobre {c}', refugio: 'un refugio de {c}', memoria: 'el cielo del planeta' };
+  const SITIOS = { campo: 'los campos de {c}', obra: 'una obra en {c}', clinica: 'la clínica de {c}', monte: 'las montañas', bosque: 'el bosque', mar: 'la costa', taller: 'los talleres de {c}', plaza: 'la plaza de {c}', torre: 'la torre de guardia de {c}', laboratorio: 'el observatorio de {c}', escuela: 'la escuela de {c}', casa: 'su casa, en {c}', cama: 'su cama, en {c}', mirador: 'el mirador sobre {c}', refugio: 'un refugio de {c}', memoria: 'el cielo del planeta', hielo: 'las tierras heladas', pradera: 'la gran pradera' };
 
   function ciudadDe(p, mundo) {
     const c = mundo.ciudades || [], v = c.filter(x => !p.n || x.desde <= Math.max(p.n * 20, 1000));
@@ -268,6 +269,12 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 
       if (deTurno && !m) return fin('refugio', v ? 'sostiene la puerta del refugio para que entre todo el mundo' : ge ? 'vuelve a por quienes se han quedado atrás' : 'guía a su equipo hacia los refugios', 0, { enTurno: true, estado: 'De turno cuando llegó', pose: 'trabajo', motivo: v ? 'Es valiente y le tocó estar de turno: reaccionó al instante.' : 'Estaba de turno cuando llegó la catástrofe y reaccionó al instante.' });
       if (deTurno) return fin('refugio', 'se ha escondido bajo su mesa de trabajo', 0, { enTurno: true, estado: 'De turno cuando llegó', motivo: 'Estaba de turno, pero es miedosa y el cuerpo no le responde.' });
       return fin('casa', m ? 'no se atreve a abrir la puerta' : 'corre para incorporarse a su puesto', 0, { enTurno: false, estado: 'Fuera de turno', pose: 'andar', motivo: m ? 'Descansaba cuando empezó. Es miedosa y tardará en salir.' : 'Descansaba cuando empezó: tardará en llegar a su puesto.' });
+    }
+    const eco = economia(p, t.dia, mundo);
+    if (eco.fuera) {
+      const D = DESTINOS[eco.destino], cc = eco.ciudad || c, via = { destino: eco.destino, vuelta: eco.vuelta }, motivo = `Ha ahorrado ${eco.precio} monedas para este viaje. ${eco.quedan > 1 ? 'Volverá en ' + eco.quedan + ' días.' : 'Mañana vuelve a casa.'}`, lugar = may(eco.nombre);
+      if (entre(t.h, T.dormir, T.dormir + 8)) return fin('cama', 'duerme lejos de casa', t.h, { pose: 'cama', enTurno: false, estado: 'De viaje', viaje: via, lugar, motivo });
+      return fin(eco.destino === 'ciudad' ? 'plaza' : eco.destino, elige(D.t, r()).replace(/\{c\}/g, cc), t.h, { enTurno: false, estado: 'De viaje', viaje: via, lugar, motivo });
     }
     if (enTurno) {
       const nivel = ROLES[p.rol].t.filter(x => x[0] <= pob), rec = nivel.slice(pob >= 1e5 ? -2 : -3), tr = elige(rec, r());
@@ -310,6 +317,23 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 
   const BICHOS = [['perro', 'Un perro llamado'], ['gato', 'Un gato llamado'], ['zorro', 'Un zorro llamado'], ['cabra', 'Una cabra llamada'], ['conejo', 'Un conejo llamado'], ['tortuga', 'Una tortuga llamada'], ['gallina', 'Una gallina llamada'], ['pato', 'Un pato llamado']];
   const NOMBRES = ['Bruma', 'Lenteja', 'Cometa', 'Tizón', 'Nube', 'Pan', 'Órbita', 'Musgo', 'Chispa', 'Domingo', 'Miga', 'Eco', 'Trueno', 'Canela', 'Botón', 'Luna', 'Rábano', 'Polvo', 'Farol', 'Pelusa'];
   function mascota(p) { if (dado('mascota', p.semilla) < .22) return null; const b = elige(BICHOS, dado('bicho', p.semilla)), n = elige(NOMBRES, dado('nombre', p.semilla)); return { tipo: b[0], nombre: n, texto: b[1] + ' ' + n }; }
+  // Economía: cada jornada deja unas monedas; al reunir el precio del viaje se marcha unos días y vuelve a empezar
+  const SUELDO = { agricultura: 7, construccion: 9, medicina: 11, exploracion: 8, pesca: 7, ingenieria: 12, arte: 5, guardia: 8, ciencia: 11, ensenanza: 9, cocina: 8 };
+  const DESTINOS = {
+    hielo: { n: 'las tierras heladas', t: ['remata un muñeco de nieve', 'busca su reflejo en el hielo', 'prueba la nieve y pone cara rara'] },
+    pradera: { n: 'la gran pradera', t: ['rueda colina abajo', 'recoge flores que en casa no hay', 'monta su tienda, al segundo intento'] },
+    mar: { n: 'la costa del otro lado', t: ['hace rebotar piedras en el agua', 'mira un mar que no conocía', 'escribe su nombre en la arena'] },
+    monte: { n: 'las montañas lejanas', t: ['sube despacio hasta la cima', 'grita para oír el eco', 'colecciona piedras raras'] },
+    ciudad: { n: '', t: ['se pierde a propósito por las calles de {c}', 'compra un recuerdo en {c}', 'prueba la comida de {c}'] }
+  };
+  function economia(p, dia, mundo) {
+    const s = p.semilla, si = (q, v) => p.tiene(q) ? v : 0, gana = Math.max(3, (SUELDO[p.rol] || 8) + si('trabajadora', 3) - si('perezosa', 2) + si('ordenada', 1) + si('práctica', 1) - si('generosa', 2) - si('caótica', 1));
+    let precio = Math.round((60 + dado('precio', s) * 90) * (p.tiene('aventurera') ? .7 : p.tiene('hogareña') ? 1.6 : 1) * (p.tiene('miedosa') ? 1.3 : 1) / 5) * 5; precio = Math.max(5 * gana, Math.min(40 * gana, precio));
+    const ahorra = Math.ceil(precio / gana), dura = 1 + Math.floor(dado('dura', s) * 3), ciclo = ahorra + dura, total = p.llegada ? Math.max(0, dia - p.llegada) : dia + Math.floor(dado('fase', s) * ciclo), pos = total % ciclo, vuelta = Math.floor(total / ciclo), fuera = pos >= ahorra;
+    const op = Object.keys(DESTINOS).filter(k => k !== 'ciudad' || (mundo.pob || 0) >= 1000), destino = elige(op, dado('destino', s, vuelta)); let c = '';
+    if (destino === 'ciudad') { const otras = (mundo.ciudades || []).filter(x => x.n !== ciudadDe(p, mundo)); c = otras.length ? elige(otras, dado('cual', s, vuelta)).n : 'otra ciudad'; }
+    return { gana, precio, fuera, destino, vuelta, ciudad: c, nombre: c || DESTINOS[destino].n, ahorros: Math.round(fuera ? precio * (1 - (pos - ahorra + 1) / dura) : Math.min(precio, pos * gana)), faltan: ahorra - pos, quedan: ciclo - pos };
+  }
   // Lo que queda de día: los próximos cambios de actividad
   function despues(p, mundo, ts, cuantos) {
     if (['catastrofe', 'extincion'].includes(mundo.situacion)) return []; const out = []; let ant = ahora(p, mundo, ts); const t0 = ts - (ts % 6e5);
@@ -331,7 +355,7 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 
     let prev = 0; return lista.map(x => { const e = x.s.toString(36) + ',' + (x.dia ? x.dia.toString(36) : '') + (x.n === prev + 1 ? '' : ',' + x.n.toString(36)); prev = x.n; return e; }).join(' ');
   }
 
-  g.Motor = { norm, valido, huella, azar, dado, elige, ROLES, IDS, TURNOS, persona, semillaUsuario, semillaNumero, hora, turnoDeHora, ahora, vinculos, mascota, despues, pesosRol, pesosTurno, FASES, num, esc, may, leerCenso, escribirCenso, oleada };
+  g.Motor = { norm, valido, huella, azar, dado, elige, ROLES, IDS, TURNOS, persona, semillaUsuario, semillaNumero, hora, turnoDeHora, ahora, vinculos, mascota, despues, economia, pesosRol, pesosTurno, FASES, num, esc, may, leerCenso, escribirCenso, oleada };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script><script>// Dibuja el planeta. El encuadre y los continentes no cambian nunca: solo cambia lo que hacen sus habitantes.
 (function (g) {
@@ -565,6 +589,7 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 
   }
   // Punto del planeta donde está una personita, en coordenadas del disco
   function sitio(tipo, semilla, pob) {
+    tipo = { hielo: 'monte', pradera: 'monte' }[tipo] || tipo;
     const T = terreno(), a = dado('s', semilla, tipo), b = dado('t', semilla, tipo), nc = pob < 1000 ? 1 : Math.min(T.c.length, 2 + Math.floor((Math.log10(pob) - 3) * 8));
     if (tipo === 'memoria') { const x = Math.cos(a * 6.28) * 1.2, y = Math.sin(a * 6.28) * .26; return [x * .985 - y * .25, y + x * .17]; }
     if (tipo === 'mar' && T.costa.length) return T.costa[Math.floor(a * T.costa.length)];
@@ -615,6 +640,7 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 
   const arbol = (x, y, s, q = '#4f8a5a') => `<g transform="translate(${x} ${y}) scale(${s})">${r(-5, -34, 10, 34, '#7a4a33') + c(0, -62, 34, q) + c(-20, -44, 22, q) + c(20, -44, 22, q) + c(-10, -70, 15, 'rgba(255,255,255,.13)')}</g>`;
   const casita = (x, y, s, luz, t = '#e8573f') => `<g transform="translate(${x} ${y}) scale(${s})">${r(-60, -70, 120, 70, '#fbe6d2') + r(20, -70, 40, 70, 'rgba(20,40,60,.12)') + d('M-74-66L0-122L74-66Z', t) + r(-14, -42, 28, 42, '#7a4a33', 3) + r(-46, -48, 22, 22, luz ? '#ffd76e' : '#7fb9b7', 2) + r(28, -48, 22, 22, luz ? '#ffd76e' : '#7fb9b7', 2)}</g>`;
   function fondo(tipo, noche, pob) {
+    tipo = { hielo: 'monte', pradera: 'bosque' }[tipo] || tipo;
     const grande = pob >= 1e5, S = 300;
     const f = {
       campo: () => [0, 1, 2, 3, 4, 5].map(i => d(`M${i * 150 - 60} 400L${i * 105 + 90} ${S}H${i * 105 + 122}L${i * 150 + 10} 400Z`, 'rgba(90,50,35,.35)')).join('') + Array.from({ length: 16 }, (_, i) => `<g transform="translate(${30 + i * 50} ${S + 8 + i % 3 * 6})">${d('M0 0Q-12-16-3-30Q0-14 0 0Q0-18 9-26Q10-8 0 0Z', '#6fae5c')}</g>`).join('') + casita(120, S, .8, noche),
@@ -663,11 +689,11 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 
   const hh = n => String(n).padStart(2, '0') + ':00';
   // reg: { n, dia, baja } o null · nombrar(n) → texto para otro habitante
   function ficha(usuario, semilla, reg, mundo, buscar, nombrar) {
-    const p = M.persona(semilla, reg && reg.n, mundo), a = M.ahora(p, mundo, Date.now()), T = M.TURNOS[p.turno], vs = M.vinculos(p, mundo, buscar);
+    const p = M.persona(semilla, reg && reg.n, mundo); if (reg && reg.dia) p.llegada = reg.dia; const a = M.ahora(p, mundo, Date.now()), T = M.TURNOS[p.turno], vs = M.vinculos(p, mundo, buscar);
     const hoy = a.hora.dia, dias = reg && reg.dia ? Math.max(0, hoy - reg.dia) : null, bando = p.bando === 'millon' ? 'Quiere llegar al millón' : 'Quiere frenar antes del millón';
     const desde = reg ? (reg.dia ? `${fechaLarga(reg.dia)} (${dias === 0 ? 'hoy' : dias === 1 ? 'ayer' : 'hace ' + num(dias) + ' días'})` : 'Fecha sin registrar') : 'Pendiente del próximo censo';
     const pasa = a.llevan != null ? a.llevan / 8 * 100 : 0;
-    const dat = [['Función', M.ROLES[p.rol].n], ['Turno', `${T.n}, de ${hh(T.ini)} a ${hh(T.fin)}`], ['Habitante desde', desde], ['La profecía', bando], ['Manía', may(p.mania)], ['Sueño', may(p.sueno)]], ms = M.mascota(p), luego = M.despues(p, mundo, Date.now(), 3); dat.push(['Compañía', ms ? ms.texto : 'Va por libre']);
+    const dat = [['Función', M.ROLES[p.rol].n], ['Turno', `${T.n}, de ${hh(T.ini)} a ${hh(T.fin)}`], ['Habitante desde', desde], ['La profecía', bando], ['Manía', may(p.mania)], ['Sueño', may(p.sueno)]], ms = M.mascota(p), luego = M.despues(p, mundo, Date.now(), 3); dat.push(['Compañía', ms ? ms.texto : 'Va por libre']); if (!['catastrofe', 'extincion'].includes(mundo.situacion)) { const e = M.economia(p, hoy, mundo), mo = n => num(n) + (n === 1 ? ' moneda' : ' monedas'); dat.push(['Ahorros', `${mo(e.ahorros)}. Gana ${e.gana} al día`], e.fuera ? ['De viaje', `${may(e.nombre)}. ${e.quedan > 1 ? 'Vuelve en ' + e.quedan + ' días' : 'Vuelve mañana'}`] : ['Próximo viaje', `${may(e.nombre)}. Cuesta ${e.precio} y ${e.faltan > 1 ? 'saldrá en ' + e.faltan + ' días' : 'sale mañana'}`]); }
     return { p, a, html: `<div class="cuadro">${escena(p, a, mundo)}<span class="reloj">${a.hora.texto} en el planeta</span></div>
       <div class="datos"><div><h3>@${esc(usuario)}</h3><p class="quien">${reg && reg.n ? `Habitante número ${num(reg.n)}. ` : ''}Una personita ${M.ROLES[p.rol].adj}, ${lista(p.rasgos.map(x => x.g + ' ' + x.r))}.</p>
       ${reg ? '' : '<p class="aviso">Todavía no figura en el censo. Así será en el planeta en cuanto se registre su llegada.</p>'}
@@ -677,6 +703,34 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 
       ${vs.length ? `<h4>Su historia con otros habitantes</h4><ul class="vinculos">${vs.map(v => `<li><b>${{ amistad: 'Amistad', rivalidad: 'Rivalidad', amor: 'Amor' }[v.tipo]} con ${esc(nombrar(v.n))}</b>, una personita ${M.ROLES[v.p.rol].adj} y ${v.p.rasgos[0].r}. ${esc(v.texto)}.</li>`).join('')}</ul>` : ''}</div></div>` };
   }
   g.Ficha = { ficha, escena, fechaLarga, lista, cielo, VEST, PIEL, PELO };
+})(window);
+</script><script>// Voces y animales hechos con código: no se descarga ningún audio. Solo suena cuando alguien toca la pantalla.
+(function (g) {
+  'use strict';
+  let ctx = null, sal = null;
+  function abre() {
+    const A = g.AudioContext || g.webkitAudioContext; if (!A) return null; if (!ctx) { ctx = new A(); sal = ctx.createDynamicsCompressor(); const v = ctx.createGain(); v.gain.value = .5; sal.connect(v); v.connect(ctx.destination); }
+    if (ctx.state !== 'running') ctx.resume(); return ctx;
+  }
+  // Una nota: onda, frecuencia que se desliza, resonancias (vocales) y volumen
+  function nota(t, dur, f0, f1, o) {
+    const s = ctx.createOscillator(), v = ctx.createGain(); s.type = o.onda || 'sawtooth'; s.frequency.setValueAtTime(f0, t); s.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+    if (o.vib) { const l = ctx.createOscillator(), q = ctx.createGain(); l.frequency.value = o.vib; q.gain.value = f0 * (o.prof || .06); l.connect(q); q.connect(s.frequency); l.start(t); l.stop(t + dur + .05); }
+    v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(o.vol || .3, t + Math.min(.03, dur / 3)); v.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    if (o.form) for (const [f, q, k] of o.form) { const b = ctx.createBiquadFilter(), z = ctx.createGain(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; z.gain.value = k; s.connect(b); b.connect(z); z.connect(v); } else s.connect(v);
+    v.connect(sal); s.start(t); s.stop(t + dur + .05);
+  }
+  const VOCAL = { a: [[900, 5, 2.4], [1500, 7, 1.4]], e: [[560, 6, 2.4], [2100, 8, 1.3]], i: [[380, 7, 2.6], [2600, 9, 1.2]], o: [[560, 6, 2.6], [980, 8, 1.4]], u: [[400, 7, 2.8], [820, 8, 1.2]] };
+  const FRASE = { alegre: [['e', 1, 1.25, .13], ['a', 1.2, 1.5, .2]], hola: [['o', 1, 1.15, .14], ['a', 1.3, 1, .24]], risa: [['i', 1.3, 1.2, .09], ['i', 1.35, 1.2, .09], ['a', 1.3, 1.1, .1], ['a', 1.2, 1, .14]], susto: [['i', 1.3, 2.1, .16], ['a', 2, 1.2, .22]], baile: [['a', 1, 1, .11], ['a', 1.25, 1.25, .11], ['i', 1.5, 1.5, .11], ['a', 2, 1.9, .2]], sueno: [['u', .7, .6, .34], ['o', .62, .5, .4]], esfuerzo: [['u', .9, 1.1, .16], ['e', 1.1, .9, .16]] };
+  function voz(p, animo) { if (!abre()) return; let t = ctx.currentTime + .02; const b = 250 + p.aspecto.ojos * 260; for (const [v, a, z, d] of FRASE[animo] || FRASE.hola) { nota(t, d, b * a, b * z, { form: VOCAL[v], vol: animo === 'sueno' ? .2 : .34, vib: 6, prof: .02 }); t += d * .92 + .015; } }
+  const BICHO = {
+    perro: t => { for (const d of [0, .22]) nota(t + d, .13, 420, 170, { form: [[700, 2, 2.5], [1300, 3, 1.2]], vol: .4 }); }, gato: t => { nota(t, .2, 480, 760, { form: VOCAL.i, vol: .3 }); nota(t + .18, .36, 760, 430, { form: VOCAL.a, vol: .3 }); },
+    cabra: t => nota(t, .6, 400, 340, { form: VOCAL.e, vol: .34, vib: 13, prof: .13 }), gallina: t => { for (const d of [0, .13, .26]) nota(t + d, .07, 640, 420, { form: VOCAL.o, vol: .32 }); nota(t + .4, .2, 520, 840, { form: VOCAL.a, vol: .3 }); },
+    pato: t => { for (const d of [0, .2]) nota(t + d, .15, 290, 230, { form: [[1150, 4, 3], [2300, 5, 1.4]], vol: .34 }); }, conejo: t => { for (const d of [0, .12]) nota(t + d, .07, 1250, 1500, { onda: 'sine', vol: .14 }); }, zorro: t => { nota(t, .14, 900, 1200, { form: VOCAL.e, vol: .26 }); nota(t + .15, .2, 1150, 560, { form: VOCAL.a, vol: .26 }); }, tortuga: t => nota(t, .3, 190, 120, { onda: 'triangle', vol: .3 })
+  };
+  const bicho = k => { if (abre() && BICHO[k]) BICHO[k](ctx.currentTime + .02); };
+  const luz = () => { if (!abre()) return; const t = ctx.currentTime; [523, 784, 1047].forEach((f, i) => nota(t + i * .16, 1.4, f, f * .998, { onda: 'sine', vol: .13 })); };
+  g.Sonido = { voz, bicho, luz, estado: () => ctx && ctx.state };
 })(window);
 </script><script>// Todo lo que se mueve alrededor de las personitas: animales, barcos, globos, aves, tiempo y gestos.
 (function (g) {
@@ -700,13 +754,20 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 
     const pelota = []; for (let i = 0; i < 4; i++) { const o = new T.Group(); pon(o, 'bola', 0xe8573f, 0, 0, 0, .11); pon(o, 'dona', 0xfff6e8, 0, 0, 0, .1, .1, .1); o.visible = false; esc3.add(o); pelota.push(o); } let np = 0;
     const DE = { abrazo: 'corazon', amor: 'corazon', charla: 'charla', saludo: 'hola', pelea: 'rayo', baile: 'nota', choque: 'estrella', risa: 'risa' };
     // En cada fotograma: empieza(), un gesto por pareja y acaba()
-    const empieza = () => { ns = np = 0; };
-    function gesto(f, tipo, cx, cz, sep, t, s) {
-      const d = mover(f, cx, cz); if (tipo === 'juego') { const o = pelota[np++]; if (!o) return; const u = (t * .8 + s) % 2, e = u < 1 ? u : 2 - u; o.visible = true; o.position.copy(mover(f, cx + (e * 2 - 1) * (sep - .22), cz + .06)).multiplyScalar(R + .5 + Math.sin(e * Math.PI) * .75); o.rotation.x = t * 5; return; }
-      const q = sprites[ns++]; if (!q) return; const u = (t * .45 + s) % 1, m = ICONO[DE[tipo]]; if (q.material.map !== m) { q.material.map = m; q.material.needsUpdate = true; } q.visible = true; const sube = ['abrazo', 'amor'].includes(tipo);
+    const empieza = () => { ns = np = ng = 0; };
+    function gesto(f, m, t, s) {
+      const { gesto: tipo, cx, cz, sep, ux, uz } = m, sg = m.lado < 0 ? 1 : -1, d = mover(f, cx, cz); if (tipo === 'juego') { const o = pelota[np++]; if (!o) return; const u = (t * .8) % 2, e = u < 1 ? u : 2 - u; o.visible = true; o.position.copy(mover(f, cx + ux * sg * (e * 2 - 1) * (sep - .22), cz + uz * sg * (e * 2 - 1) * (sep - .22))).multiplyScalar(R + .5 + Math.sin(e * Math.PI) * .75); o.rotation.x = t * 5; return; }
+      const q = sprites[ns++]; if (!q) return; const u = (t * .45 + s) % 1, im = ICONO[DE[tipo]]; if (q.material.map !== im) { q.material.map = im; q.material.needsUpdate = true; } q.visible = true; const sube = ['abrazo', 'amor'].includes(tipo);
       q.position.copy(d).multiplyScalar(R + 1.2 + (sube ? u * .35 : Math.sin(t * 3 + s) * .03)); q.material.opacity = sube ? Math.sin(u * Math.PI) : 1; q.scale.setScalar(tipo === 'charla' || tipo === 'baile' || tipo === 'pelea' ? .36 : .42);
     }
-    const acaba = () => { for (let i = ns; i < sprites.length; i++) sprites[i].visible = false; for (let i = np; i < pelota.length; i++) pelota[i].visible = false; };
+    const icono = (cual, pos, d, u) => { const q = sprites[ns++]; if (!q) return; const m = ICONO[cual]; if (q.material.map !== m) { q.material.map = m; q.material.needsUpdate = true; } q.visible = true; q.position.copy(pos).addScaledVector(d, u * .3); q.material.opacity = Math.min(1, (1 - u) * 3); q.scale.setScalar(.34); };
+
+    // ---- lo que salta, cae o salpica cuando alguien toca el entorno
+    const NG = 72, granos = new T.InstancedMesh(new T.SphereGeometry(1, 7, 5), new T.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: .12 }), NG), gm = new T.Matrix4(), gc = new T.Color(), gq = new T.Quaternion(), gv = V(); let ng = 0; granos.frustumCulled = false; granos.setColorAt(0, gc.set(0xffffff)); granos.count = 0; esc3.add(granos);
+    // delante, altura, recorrido hacia delante, altura extra, abanico, tamaño, segundos y colores
+    const FX = { agua: [.35, .5, .55, -.45, .16, .028, .7, [0x9fe0e6, 0x6fc7c9]], hojas: [.75, 1.9, .1, -1.8, .7, .06, 2.2, [0x5f9b62, 0xf2b84b, 0x7fae5c]], salpica: [1.7, .05, .1, .5, .35, .04, .9, [0xe8fbf6, 0x9fe0e6]], chispas: [.75, .5, .1, .8, .25, .024, .9, [0xffc04a, 0xff7a3a]], humo: [.85, .75, .1, 1, .2, .07, 1.6, [0xb58ad0, 0x7fd0c4]], nieve: [.6, .5, .3, -.4, .35, .04, .9, [0xffffff, 0xe3f1f4]], polvo: [.7, .1, .15, .4, .4, .05, 1, [0xd9a98a, 0xe9c9ae]], petalos: [.4, .4, .2, .9, .4, .04, 1.8, [0xf0739a, 0xf2b84b, 0xfff3e2]], brillo: [.1, 1.35, 0, .5, .5, .03, 1.6, [0xffe27a, 0xfff6d0]] };
+    function salta(tipo, f, x0, z0, g2, t, s) { const e = FX[tipo]; if (!e) return; for (let i = 0; i < 12 && ng < NG; i++) { const u = (t / e[6] + i / 12 + s) % 1, a = Math.sin(i * 12.9 + s) * 1.0, b = Math.sin(i * 7.7 + 2), fd = e[0] + e[2] * u + b * e[4] * .5, la = a * e[4] * (.4 + u * .6), y = Math.max(.02, e[1] + e[3] * u + (tipo === 'salpica' ? -u * u * .5 : tipo === 'agua' ? Math.sin(u * 3) * .08 : 0)); gv.copy(mover(f, x0 + Math.sin(g2) * fd + Math.cos(g2) * la, z0 + Math.cos(g2) * fd - Math.sin(g2) * la)).multiplyScalar(R + y); const r = e[5] * Math.sin(Math.PI * Math.min(1, u * .9 + .1)); gm.makeScale(r, r, r).setPosition(gv); granos.setMatrixAt(ng, gm); granos.setColorAt(ng++, gc.set(e[7][i % e[7].length])); } }
+    const acaba = () => { granos.count = ng; if (ng) { granos.instanceMatrix.needsUpdate = granos.instanceColor.needsUpdate = true; } for (let i = ns; i < sprites.length; i++) sprites[i].visible = false; for (let i = np; i < pelota.length; i++) pelota[i].visible = false; };
 
     // ---- mascotas
     const PELAJE = { perro: [0xc98a4f, 0xfbf0e0, 0x6b4a3a], gato: [0x4a4650, 0xe59a4a, 0xf4ede2], zorro: [0xe2703a], cabra: [0xf4ede2, 0xb99a7c], conejo: [0xe9dccb, 0xa58a78], tortuga: [0x6d9a58], gallina: [0xfbf6ec, 0xb8623c], pato: [0xf6cf4e] };
@@ -724,10 +785,10 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 
       o.userData = u; o.position.set(0, 0, 0); esc3.add(o); return { o, x: null, z: 0, g: 0, ms };
     }
     // Sigue a su personita con un poco de retraso; si duerme, se tumba junto a la cama
-    function sigue(b, f, mx, mz, dt, t, duerme) {
-      const u = b.o.userData, tx = duerme ? .35 : mx + (mx > 0 ? -.75 : .75), tz = duerme ? .85 : mz + .5; if (b.x === null) { b.x = tx; b.z = tz; } const dx = tx - b.x, dz = tz - b.z, l = Math.hypot(dx, dz); b.va = l > (b.va ? .12 : .55); if (b.va) { const v = Math.min(l, dt * (u.k === 'tortuga' ? .5 : 1.25)); b.x += dx / l * v; b.z += dz / l * v; b.g = Math.atan2(dx, dz); } else if (!duerme) b.g += (Math.atan2(mx - b.x, .9) - b.g) * .04;
+    function sigue(b, f, mx, mz, dt, t, duerme, saca) {
+      const u = b.o.userData, tx = duerme ? .35 : mx + (mx > 0 ? -.75 : .75), tz = duerme ? .85 : mz + .5; if (b.x === null) { b.x = tx; b.z = tz; } const dx = tx - b.x, dz = tz - b.z, l = Math.hypot(dx, dz); b.va = l > (b.va ? .12 : .55); if (b.va) { const v = Math.min(l, dt * (u.k === 'tortuga' ? .5 : 1.25)); b.x += dx / l * v; b.z += dz / l * v; b.g = Math.atan2(dx, dz); if (!duerme) saca(b, .2, dx / l * v, dz / l * v); } else if (!duerme) b.g += (Math.atan2(mx - b.x, .9) - b.g) * .04;
       const w = marco(mover(f, b.x, b.z), f.e); b.o.position.copy(w.d).multiplyScalar(R + .015); b.o.quaternion.copy(w.q).multiply(new T.Quaternion().setFromAxisAngle(V(0, 1, 0), b.g));
-      u.pt.forEach((h, i) => h.rotation.x = b.va ? Math.sin(t * 13 + (i % 2 ^ i >> 1) * Math.PI) * .7 : duerme ? 1.45 : 0); u.t.position.y = duerme ? -.06 : b.va && ['conejo', 'gallina', 'pato'].includes(u.k) ? Math.abs(Math.sin(t * 9)) * .09 : 0; if (u.cola) u.cola.rotation.z = duerme ? 0 : Math.sin(t * (u.k === 'perro' ? 14 : 3)) * .5; if (u.cab) u.cab.rotation.x = duerme ? .5 : ['gallina', 'cabra', 'conejo'].includes(u.k) && !b.va && t % 6 < 2.4 ? .7 + Math.sin(t * 9) * .2 : Math.sin(t * .8) * .08;
+      u.pt.forEach((h, i) => h.rotation.x = b.va ? Math.sin(t * 13 + (i % 2 ^ i >> 1) * Math.PI) * .7 : duerme ? 1.45 : 0); u.t.position.y = duerme ? -.06 : b.va && ['conejo', 'gallina', 'pato'].includes(u.k) ? Math.abs(Math.sin(t * 9)) * .09 : 0; if (b.salto) { const e = (t - b.salto) / .9; if (e > 1) b.salto = 0; else { u.t.position.y = Math.abs(Math.sin(e * Math.PI * 2)) * .28; u.t.rotation.y = e * TAU; } } else u.t.rotation.y = 0; if (u.cola) u.cola.rotation.z = duerme ? 0 : Math.sin(t * (u.k === 'perro' ? 14 : 3)) * .5; if (u.cab) u.cab.rotation.x = duerme ? .5 : ['gallina', 'cabra', 'conejo'].includes(u.k) && !b.va && t % 6 < 2.4 ? .7 + Math.sin(t * 9) * .2 : Math.sin(t * .8) * .08;
     }
 
     // ---- cielo, mar y caminos, vistos desde lejos
@@ -774,7 +835,7 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 
       for (let i = 0; i < NP; i++) { const b = base[i]; if (cual === 'lluvia') { const y = 6 - (t * 9 + b[1]) % 6; a.set([b[0] + y * .08, y, b[2], b[0] + y * .08 + .02, y + .26, b[2]], i * 6); } else if (cual === 'nieve') { const y = 6 - (t * (.5 + b[3] * .4) + b[1]) % 6; a.set([b[0] + Math.sin(t * .7 + i) * .3, y, b[2]], i * 3); } else if (i < 34) a.set([b[0] * .7 + Math.sin(t * .5 + i) * .6, .3 + b[1] * .25 + Math.sin(t * .9 + i * 2) * .2, b[2] * .7 + Math.cos(t * .4 + i) * .5], i * 3); else a.set([0, -9, 0], i * 3); }
       p.needsUpdate = true;
     }
-    return { construye, anima, tiempo, bicho, sigue, empieza, gesto, acaba };
+    return { construye, anima, tiempo, bicho, sigue, empieza, gesto, acaba, icono, salta };
   }
   g.Vida3D = { crear };
 })(window);
@@ -866,6 +927,13 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 
 
     const vida = g.Vida3D.crear({ T, R, esc3, pon, marco, mover, alt, hum, V, movil, quieto, ventana });
 
+    // De viaje cambia de sitio en el planeta: hielo, pradera, costa o montes sin habitar, u otra ciudad
+    function lugar(casa, a, sem) {
+      let c = casa, t = a.tipo; const v = a.viaje; if (v) { const s = M.dado('dest', sem, v.vuelta), el = l => l.length ? l[Math.floor(s * l.length)] : casa, o = todas.filter(x => x !== casa);
+        c = v.destino === 'ciudad' ? el(ciudades.filter(x => x !== casa)) : v.destino === 'hielo' ? el(o.filter(x => frioEn(x.f.d) > .68)) : v.destino === 'pradera' ? el(o.filter(x => frioEn(x.f.d) < .6).sort((x, y) => verdeEn(y.f.d) - verdeEn(x.f.d)).slice(0, 5)) : v.destino === 'mar' ? el(o.filter(x => frioEn(x.f.d) < .62 && sitio(x, 'mar').mar)) : el(o.filter(x => frioEn(x.f.d) < .62)); if (t === 'cama') t = 'acampada'; }
+      return { c, t, f: sitio(c, t, sem) };
+    }
+
     // ---- capas instanciadas
     const m4 = new T.Matrix4(), q4 = new T.Quaternion(), giroY = new T.Quaternion(), EY = V(0, 1, 0), v1 = V(), v2 = V(), col = new T.Color();
     const inst = (geo, material, n, sombra = true) => { const m = new T.InstancedMesh(geo, material, n); m.frustumCulled = false; m.castShadow = sombra; m.receiveShadow = true; m.count = 0; if (material === blanco) m.setColorAt(0, col.set(0xffffff)); esc3.add(m); return m; };
@@ -942,24 +1010,40 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 
 
     // ---- encuentros: dos personitas se acercan, hacen algo juntas y siguen con lo suyo
     const GESTOS = { amistad: ['abrazo', 'charla', 'choque', 'juego', 'risa'], amor: ['amor', 'baile', 'charla', 'abrazo'], rivalidad: ['pelea', 'pelea', 'charla'], vecina: ['charla', 'saludo', 'risa', 'baile', 'charla', 'juego', 'choque'] };
-    const SEP = { abrazo: .2, amor: .27, choque: .33, juego: .85, pelea: .36, baile: .36, saludo: .5, charla: .37, risa: .36 };
+    const SEP = { abrazo: .26, amor: .29, choque: .33, juego: .85, pelea: .36, baile: .36, saludo: .5, charla: .37, risa: .36 };
     const HACE = { abrazo: 'Se abraza con', charla: 'Charla con', choque: 'Choca los cinco con', juego: 'Juega a la pelota con', risa: 'Se ríe a carcajadas con', amor: 'Va de la mano con', baile: 'Baila con', pelea: 'Discute con', saludo: 'Saluda a' };
+    // Cada sitio tiene algo que tocar: dónde se pone, hacia dónde mira, gesto, efecto y lo que cuenta el cartel
+    const AMB = {
+      campo: [[-.5, .95, 2.7, 'riega', 'agua', 'Riega los brotes'], [1.6, .95, 2.7, 'recoge', 'petalos', 'Recoge lo que ya está maduro']], obra: [[1.35, .05, 1.8, 'recoge', 'polvo', 'Apila ladrillos'], [-.6, -.3, 3.6, 'golpea', 'polvo', 'Clava una viga']], clinica: [[-1.2, .15, -1.7, 'recoge', '', 'Prepara la camilla']],
+      taller: [[-1.15, -.45, -1.9, 'golpea', 'chispas', 'Ajusta el gran engranaje']], torre: [[1.05, .05, 1.7, 'calienta', 'chispas', 'Se calienta las manos en la hoguera']], laboratorio: [[-.75, .05, -1.8, 'usa', 'humo', 'Mezcla dos líquidos que no debía']], escuela: [[-.95, -.65, 2.7, 'usa', 'polvo', 'Escribe en la pizarra'], [1.45, .2, 1.8, 'empuja', '', 'Coloca los pupitres']],
+      refugio: [[-1.3, -.3, -1.9, 'golpea', 'brillo', 'Comprueba que la cúpula aguanta']], bosque: [[-1, -.6, -1.9, 'empuja', 'hojas', 'Sacude un árbol y le caen las hojas encima'], [1, .3, 2.2, 'recoge', 'petalos', 'Recoge setas']], monte: [[1.15, 0, 1.9, 'empuja', 'polvo', 'Intenta mover una roca']], mirador: [[.8, -.5, 2.6, 'mira', 'brillo', 'Busca figuras en el cielo']],
+      mar: [[.2, -.2, 2.5, 'lanza', 'salpica', 'Tira una piedra al agua']], casa: [[1.2, -.1, 1.9, 'riega', 'agua', 'Riega las flores de su puerta']], hielo: [[1.05, .1, 1.9, 'usa', 'nieve', 'Remata un muñeco de nieve'], [-.7, .5, -1.2, 'lanza', 'nieve', 'Lanza una bola de nieve']], pradera: [[-.6, -.2, 2.6, 'recoge', 'petalos', 'Recoge flores'], [1.15, .1, 1.9, 'calienta', 'chispas', 'Se calienta en la hoguera']]
+    };
+    const deAmb = tipo => tipo === 'plaza' ? op.vista.pob < 1000 ? [[.75, -.35, -2, 'calienta', 'chispas', 'Se calienta las manos en la hoguera']] : [[1.2, -.75, -1.9, 'lanza', 'salpica', 'Pide un deseo y tira una moneda a la fuente']] : AMB[tipo];
+    function entorno(h, m, c, x, D) {
+      const l = op.vista.situacion === 'normal' && deAmb(h.act.tipo); if (!l) return m; const a = l[(c + Math.floor(h.s)) % l.length], w = x < 2.6 ? suave(x / 2.6) : x > D - 2.6 ? suave((D - x) / 2.6) : 1, px = mix(m.x, a[0], w), pz = mix(m.z, a[1], w);
+      if (x < 2.6 || x > D - 2.6) { const s = x < 2.6 ? 1 : -1; return { x: px, z: pz, g: Math.atan2((a[0] - m.x) * s, (a[1] - m.z) * s), anda: true }; } return { x: px, z: pz, g: a[2], anda: false, amb: a };
+    }
     function encuentro(h, t, m) {
-      const e = h.enc; if (!e || (e.con && e.con.de) || (e.t0 !== undefined && e.t0 === null)) return m;
+      const e = h.enc; if (!e && (h.amb || h.solo)) { const t0 = h.amb ? h.amb.t0 : (h.libre || 0); if (t0 === null) return m; const P = h.amb ? 17 : 26, u = (t - t0) / P + (h.amb ? 0 : fr(h.s)), c = Math.floor(u), x = (u - c) * P; return u < 0 || x > 12 || (h.solo && !h.amb && h.libre > t - x) ? m : entorno(h, m, c, x, 12); }
+      if (e && e.t0 != null && h.amb && t > e.t0 && Math.floor((t - e.t0) / e.P) % 2) { const u = (t - e.t0) / e.P, c = Math.floor(u), x = (u - c) * e.P; return x > 13 ? m : entorno(h, m, c >> 1, x, 13); }
+      if (e && e.t0 != null && Math.floor((t - e.t0) / e.P) % 2) return m;
+      if (!e || (e.con && e.con.de) || (e.t0 !== undefined && e.t0 === null)) return m;
       const u = e.t0 != null ? (t - e.t0) / e.P : t / e.P + e.f, c = Math.floor(u), x = (u - c) * e.P; if (u < 0 || x > e.D || (e.t0 == null && Math.max(h.libre || 0, e.con.libre || 0) > t - x)) return m;
-      const g0 = e.g[(c + e.k) % e.g.length], tx = e.cx + e.lado * SEP[g0], w = x < 3 ? suave(x / 3) : x > e.D - 3 ? suave((e.D - x) / 3) : 1, px = mix(m.x, tx, w), pz = mix(m.z, e.cz, w);
+      const g0 = e.g[((e.t0 != null ? c >> 1 : c) + e.k) % e.g.length], tx = e.cx + e.lado * SEP[g0], w = x < 3 ? suave(x / 3) : x > e.D - 3 ? suave((e.D - x) / 3) : 1, px = mix(m.x, tx, w), pz = mix(m.z, e.cz, w);
       if (x < 3 || x > e.D - 3) { const s = x < 3 ? 1 : -1; return { x: px, z: pz, g: Math.atan2((tx - m.x) * s, (e.cz - m.z) * s), anda: true }; }
       return { x: px, z: pz, g: Math.atan2(-e.lado, g0 === 'abrazo' ? .15 : g0 === 'amor' ? 1.6 : .6), anda: false, gesto: g0, lado: e.lado, cx: e.cx, cz: e.cz };
     }
     const une2 = (a, b, tipo) => { const s = a.s + b.s, z = { P: 26 + fr(s) * 14, D: 14 + fr(s * 2) * 5, f: fr(s * 3.7), k: Math.floor(fr(s * 7.3) * 7), cx: (fr(s * 5.1) - .5) * 6, cz: .3 + fr(s * 1.9) * 2.6, g: GESTOS[tipo], tipo }; a.enc = { ...z, lado: -1, con: b }; b.enc = { ...z, lado: 1, con: a }; };
+    const HUECOS = []; for (const z of [.7, 2, 3.3]) for (const x of [0, -2.1, 2.1, -4.2, 4.2]) HUECOS.push([x, z]);
     function empareja(ya, ts) {
-      const lug = new Map(), t = (ts / 1000) % 1e6; for (const h of hab) { h.antes = h.enc && h.enc.con; h.enc = null; if (h.act.tipo === 'cama' || op.vista.situacion !== 'normal') continue; if (!lug.has(h.f)) lug.set(h.f, []); lug.get(h.f).push(h); }
-      for (const l of lug.values()) { const libres = new Map(l.map(h => [h.k, h])); if (op.vista.pob <= hab.length) for (const h of l) { if (h.enc) continue; h.v = h.v || M.vinculos(h.p, op.mundo, op.porN); for (const v of h.v) { const o = libres.get(v.n); if (o && !o.enc) { une2(h, o, v.tipo); break; } } } const r = l.filter(h => !h.enc).sort((a, b) => a.s - b.s); for (let i = 0; i + 1 < r.length; i += 2) une2(r[i], r[i + 1], 'vecina'); }
+      const lug = new Map(), t = (ts / 1000) % 1e6; for (const h of hab) { h.antes = h.enc && h.enc.con; h.enc = null; h.solo = false; if (h.act.tipo === 'cama' || op.vista.situacion !== 'normal') continue; if (!lug.has(h.f)) lug.set(h.f, []); lug.get(h.f).push(h); }
+      for (const l of lug.values()) { const libres = new Map(l.map(h => [h.k, h])); if (op.vista.pob <= hab.length) for (const h of l) { if (h.enc) continue; h.v = h.v || M.vinculos(h.p, op.mundo, op.porN); for (const v of h.v) { const o = libres.get(v.n); if (o && !o.enc) { une2(h, o, v.tipo); break; } } } const r = l.filter(h => !h.enc).sort((a, b) => a.s - b.s); for (let i = 0; i + 1 < r.length; i += 2) une2(r[i], r[i + 1], 'vecina'); if (r.length % 2) r[r.length - 1].solo = true; let n = 0; for (const h of l) if (h.enc && h.enc.lado < 0) { const q = HUECOS[n++ % HUECOS.length]; h.enc.cx = h.enc.con.enc.cx = q[0]; h.enc.cz = h.enc.con.enc.cz = q[1]; } }
       for (const h of hab) if (h.enc && h.enc.con !== h.antes) h.libre = ya ? 0 : t;
     }
     // Quien acompaña a la personita buscada: antes un vínculo suyo; si no, alguien que esté despierto
     function compania(p, a) {
-      if (a.tipo === 'cama' || op.vista.situacion !== 'normal' || op.vista.pob < 1) return null; const ts = Date.now(), vale = q => { const b = M.ahora(q, op.mundo, ts); return b.tipo !== 'cama' && (b.tipo === a.tipo || !b.enTurno); };
+      if (a.tipo === 'cama' || a.viaje || op.vista.situacion !== 'normal' || op.vista.pob < 1) return null; const ts = Date.now(), vale = q => { const b = M.ahora(q, op.mundo, ts); return b.tipo !== 'cama' && !b.viaje && (b.tipo === a.tipo || !b.enTurno); };
       const vs = p.n ? M.vinculos(p, op.mundo, op.porN) : [], h0 = reloj(), giro = Math.floor(h0.h) + h0.dia; for (let i = 0; i < vs.length; i++) { const v = vs[(i + giro) % vs.length]; if (vale(v.p)) return { p: v.p, n: v.n, tipo: v.tipo }; }
       for (let i = 0; i < 14; i++) { const n = 1 + Math.floor(M.dado('visita', p.semilla, h0.dia, Math.floor(h0.h), i) * op.vista.pob); if (n === p.n) continue; const q = op.porN(n); if (q.semilla !== p.semilla && vale(q)) return { p: q, n, tipo: 'vecina' }; } return null;
     }
@@ -977,7 +1061,7 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 
       for (const m of Object.values(gente)) { m.count = n; if (m.instanceColor) m.instanceColor.needsUpdate = true; } activa(true);
     }
     const reloj = () => M.hora(Date.now(), op.mundo.tz);
-    function activa(ya) { const ts = Date.now(); despiertos = 0; for (const h of hab) { const a = M.ahora(h.p, op.mundo, ts); if (a.tipo !== 'cama') despiertos++; if (h.act && h.act.tipo === a.tipo) { h.act = a; continue; } const f = sitio(h.c, a.tipo, h.p.semilla); if (!ya && h.f && h.act.tipo !== 'cama' && a.tipo !== 'cama') { h.de = h.f; h.t0 = ts; h.libre = 0; h.dur = Math.max(6e3, Math.min(4e4, h.f.d.angleTo(f.d) * R / .9 * 1e3)); } h.act = a; h.f = f; } empareja(ya, ts); if (op.alContar) op.alContar(despiertos, hab.length); }
+    function activa(ya) { const ts = Date.now(); despiertos = 0; for (const h of hab) { const a = M.ahora(h.p, op.mundo, ts); if (a.tipo !== 'cama') despiertos++; if (h.act && h.act.tipo === a.tipo && !h.act.viaje === !a.viaje) { h.act = a; continue; } const f = lugar(h.c, a, h.p.semilla).f; if (!ya && h.f && !a.viaje && !h.act.viaje && h.act.tipo !== 'cama' && a.tipo !== 'cama') { h.de = h.f; h.t0 = ts; h.libre = 0; h.dur = Math.max(6e3, Math.min(4e4, h.f.d.angleTo(f.d) * R / .9 * 1e3)); } h.act = a; h.f = f; } empareja(ya, ts); if (op.alContar) op.alContar(despiertos, hab.length); }
     // Movimiento a partir de la hora: camina a un punto cercano, se para, actúa y vuelve a empezar
     function paso(s, t, pose, foco) {
       const P = (pose === 'andar' ? 7 : 11) + fr(s) * 5, u = t / P + fr(s * 3.1), k = Math.floor(u) % 100000, f = (u - Math.floor(u)) * P, W = pose === 'andar' ? P * .72 : 2.6, ax = foco ? 1.1 : 4.2, pt = n => [(fr(s + n * 12.9) - .5) * 2 * ax, foco ? .5 + fr(s * 1.7 + n * 4.1) * 1 : -.4 + fr(s * 1.7 + n * 4.1) * 4];
@@ -1000,17 +1084,77 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 
       u.ojos = [-1, 1].map(s => pon(cab, 'bola', 0x2b2024, s * .078, .01, .188, .026, .034, .02)); for (const s of [-1, 1]) pon(cab, 'bola', 0xf08a70, s * .125, -.05, .162, .036, .024, .018); pon(cab, 'bola', 0x8a332c, 0, -.075, .19, p.tiene('miedosa') ? .02 : .042, p.tiene('miedosa') ? .028 : .012, .012);
       u.util = new T.Group(); u.util.position.set(0, -.25, .04); HERR[p.rol](u.util); u.br[1].add(u.util); u.gorro = new T.Group(); GORRO[p.rol](u.gorro); cab.add(u.gorro); o.userData = u; esc3.add(o); return o;
     }
-    function anima(o, pose, anda, t, s, m) {
+    // ---- cuerpos: cada personita, mascota y objeto ocupa su sitio. Todo en metros alrededor de quien se mira
+    const CUERPO = .25, ALCANCE = 15; let solidos = [];
+    const local = d => { v2.copy(d).sub(foco.f.d).multiplyScalar(R); return [v2.dot(foco.f.e), v2.dot(foco.f.s)]; };
+    function mideSolidos() {
+      solidos = []; if (!foco) return; const f = foco.f, inv = new T.Matrix4(), rel = new T.Matrix4(), p = V();
+      for (const o of deco.children) { o.updateMatrixWorld(true); const [ox, oz] = local(o.position.clone().normalize()); if (Math.hypot(ox, oz) > ALCANCE + 4) continue; inv.copy(o.matrixWorld).invert(); const ex = V(1, 0, 0).applyQuaternion(o.quaternion), ux = ex.dot(f.e), uz = ex.dot(f.s), ul = Math.hypot(ux, uz) || 1, c = ux / ul, sn = uz / ul;
+        o.traverse(q => { if (!q.isMesh || q.userData.humo !== undefined) return; if (!q.geometry.boundingBox) q.geometry.computeBoundingBox(); const b = q.geometry.boundingBox; rel.multiplyMatrices(inv, q.matrixWorld); let x0 = 9e9, x1 = -9e9, y0 = 9e9, y1 = -9e9, z0 = 9e9, z1 = -9e9; for (let i = 0; i < 8; i++) { p.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(rel); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+          if (y0 > .98 || y1 < .3) return; const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, a = (x1 - x0) / 2, d = (z1 - z0) / 2, X = ox + mx * c - mz * sn, Z = oz + mx * sn + mz * c; solidos.push(q.geometry !== G.caja && q.geometry !== G.pir && Math.abs(a - d) < .2 * Math.max(a, d) ? { x: X, z: Z, r: Math.max(a, d) } : { x: X, z: Z, a, d, c, s: sn }); }); }
+      for (const e of edif) { const [x, z] = local(e.d); if (Math.hypot(x, z) > ALCANCE || estorba(e.d, f, 3)) continue; const w = marco(e.d), h = w.e.clone().multiplyScalar(Math.cos(e.giro)).addScaledVector(w.s, -Math.sin(e.giro)), ux = h.dot(f.e), uz = h.dot(f.s), l = Math.hypot(ux, uz); solidos.push({ x, z, a: (e.alta ? .5 : .67) * e.s, d: (e.alta ? .5 : .58) * e.s, c: ux / l, s: uz / l }); }
+      const radio = m => m === montes ? .92 : m === arboles.copa ? .62 : m === pinos.copa ? .55 : m === hielos ? .48 : m === rocas ? .95 : 0;
+      for (const q of sueltos) { if (q.d.dot(f.d) < Math.cos((ALCANCE + 4) / R) || estorba(q.d, f, q.l || 2.6)) continue; const e = q.k.elements, r = radio(q.m[0]) * Math.hypot(e[0], e[1], e[2]); if (r < .2) continue; const [x, z] = local(q.d); solidos.push({ x, z, r }); }
+    }
+    // Saca un círculo de radio r de los objetos; con «hacia», lo desliza por el borde en esa dirección
+    function saca(b, r, hx, hz) {
+      let n = 0; for (const o of solidos) {
+        let dx = b.x - o.x, dz = b.z - o.z, nx, nz, hueco; if (o.r !== undefined) { const m = o.r + r; if (Math.abs(dx) > m || Math.abs(dz) > m) continue; const l = Math.hypot(dx, dz); if (l >= m) continue; nx = l > 1e-4 ? dx / l : 1; nz = l > 1e-4 ? dz / l : 0; hueco = m - l; }
+        else { const u = dx * o.c + dz * o.s, v = -dx * o.s + dz * o.c, cu = clamp(u, -o.a, o.a), cv = clamp(v, -o.d, o.d); let pu = u - cu, pv = v - cv, l = Math.hypot(pu, pv); if (l >= r) continue; if (l > 1e-4) { pu /= l; pv /= l; hueco = r - l; } else { const fu = o.a - Math.abs(u), fv = o.d - Math.abs(v); if (fu < fv) { pu = u < 0 ? -1 : 1; pv = 0; hueco = fu + r; } else { pu = 0; pv = v < 0 ? -1 : 1; hueco = fv + r; } } nx = pu * o.c - pv * o.s; nz = pu * o.s + pv * o.c; }
+        b.x += nx * hueco; b.z += nz * hueco; n++; if (hx || hz) { const tx = -nz, tz = nx, q = tx * hx + tz * hz, de = nx * hx + nz * hz; if (de < 0) { const s = Math.abs(q) > .15 * Math.hypot(hx, hz) ? Math.sign(q) : b.lado; b.lado = s; b.x += tx * s * -de * .8; b.z += tz * s * -de * .8; } }
+      } return n;
+    }
+    function aparta(l) { for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) { const a = l[i], b = l[j]; let dx = b.x - a.x, dz = b.z - a.z; const m = a.r + b.r; if (Math.abs(dx) >= m || Math.abs(dz) >= m) continue; let d = Math.hypot(dx, dz); if (d >= m) continue; if (d < 1e-3) { dx = 1; dz = .3; d = 1; } const f = (m - d + .002) / d, pa = b.peso / (a.peso + b.peso), ex = dx * f + dz * f * .35, ez = dz * f - dx * f * .35; a.x -= ex * pa; a.z -= ez * pa; b.x += ex * (1 - pa); b.z += ez * (1 - pa); } }
+    // l: { h, w, m, peso }. Cada cuerpo va hacia donde quiere ir, pero rodea lo que encuentra
+    function fisica(l, dt) {
+      const cs = []; for (const q of l) {
+        const { h, w, m } = q, c = h.cu && h.cu.foco === foco ? h.cu : (h.cu = { foco, nuevo: true, v: 0, dx: 0, dz: 0, lado: h.s % 1 < .5 ? 1 : -1 }); c.r = CUERPO; c.peso = q.peso; const [tx, tz] = local(w.d), o = { x: tx, z: tz, lado: 1 }; for (let i = 0; i < 4 && saca(o, CUERPO); i++); c.tx = o.x; c.tz = o.z;
+        const fx = w.e.clone().multiplyScalar(Math.sin(m.g)).addScaledVector(w.s, Math.cos(m.g)); c.gq = Math.atan2(fx.dot(foco.f.e), fx.dot(foco.f.s)); if (c.nuevo) { c.x = c.tx; c.z = c.tz; } c.x0 = c.x; c.z0 = c.z; const dx = c.tx - c.x, dz = c.tz - c.z, d = Math.hypot(dx, dz), a = Math.min(d, dt * (m.anda ? 1.7 : 1.3)); c.hx = d > 1e-4 ? dx / d * a : 0; c.hz = d > 1e-4 ? dz / d * a : 0; c.x += c.hx; c.z += c.hz; saca(c, c.r, c.hx, c.hz); cs.push(c);
+      }
+      const b = foco.bicho; if (b && b.x !== null) { b.r = .2; b.peso = .15; cs.push(b); } const nv = cs.some(c => c.nuevo); for (let i = 0, n = nv ? 40 : 5; i < n; i++) { aparta(cs); for (const c of cs) saca(c, c.r); }
+      l.forEach((q, i) => {
+        const c = cs[i], m = q.m, mx = c.x - c.x0, mz = c.z - c.z0, e = Math.min(1, dt * 7); if (!c.nuevo && dt > 0) { c.dx = mix(c.dx, mx / dt, e); c.dz = mix(c.dz, mz / dt, e); } const v = Math.hypot(c.dx, c.dz), llega = Math.hypot(c.tx - c.x, c.tz - c.z) < .3; c.anda = v > (c.anda ? .18 : .32); c.llega = llega && !c.anda;
+        const g2 = c.anda ? Math.atan2(c.dx, c.dz) : c.llega && !m.anda ? c.gq : c.g === undefined ? c.gq : c.g; if (c.nuevo) c.g = c.gq; else { let dg = g2 - c.g; dg = Math.atan2(Math.sin(dg), Math.cos(dg)); c.g += dg * Math.min(1, dt * 9); } c.nuevo = false;
+      });
+      for (const q of l) { const c = q.h.cu, m = q.m, con = q.h.enc && (q.h === foco ? foco.con : q.h === foco.con ? foco : q.h.enc.con), cc = con && con.cu && con.cu.foco === foco ? con.cu : null, junto = c.llega && (!m.gesto || (cc && cc.llega)); q.w = marco(mover(foco.f, c.x, c.z), foco.f.e); q.m = { ...m, x: c.x, z: c.z, g: c.g, anda: c.anda, gesto: junto && !c.anda ? m.gesto : undefined, amb: c.llega ? m.amb : undefined }; if (q.m.gesto) { const dx = cc.x - c.x, dz = cc.z - c.z, d = Math.hypot(dx, dz) || 1; Object.assign(q.m, { cx: (c.x + cc.x) / 2, cz: (c.z + cc.z) / 2, sep: d / 2, ux: dx / d, uz: dz / d }); } }
+    }
+    // Para comprobarlo: lo más que se meten unos cuerpos en otros, en metros
+    function choques() { if (!foco) return null; const l = []; for (const h of [foco, foco.con, ...cercanas.keys()]) if (h && h.cu && h.cu.foco === foco && h.act.tipo !== 'cama') l.push(h.cu); if (foco.bicho && foco.bicho.x !== null) l.push(foco.bicho); let pp = 0, po = 0, quien = ''; l.forEach((a, i) => { for (let j = i + 1; j < l.length; j++) pp = Math.max(pp, a.r + l[j].r - Math.hypot(a.x - l[j].x, a.z - l[j].z)); const o = { x: a.x, z: a.z }; for (const s of solidos) { const q = { x: a.x, z: a.z }, g0 = solidos; solidos = [s]; saca(q, a.r); solidos = g0; const d = Math.hypot(q.x - o.x, q.z - o.z); if (d > po) { po = d; quien = JSON.stringify(s); } } }); return { n: l.length, objetos: solidos.length, pp, po, quien }; }
+
+    // ---- al tocarla reacciona, habla y suena
+    const FRASES = { salto: ['¡Yupi!', '¡Mira qué alto!', '¡Otra vez!'], vuelta: ['¡Mareo, mareo!', '¡Qué vueltas da la vida!', '¡Tachán!'], hola: ['¡Hola! ¿Eres tú?', '¡Sabía que vendrías!', '¡Aquí abajo!'], risa: ['¡Ay, qué cosquillas!', '¡Para, para!', '¡Ja, ja, ja!'], susto: ['¡Qué susto!', '¿Quién anda ahí?', '¡Casi se me sale el corazón!'], baile: ['¡A bailar!', '¡Esta me la sé!', '¡Sígueme el ritmo!'], sueno: ['Mmm… cinco minutos más', 'Zzz… no quedan refugios… zzz', 'Shhh…'] };
+    const VOZ = { salto: 'alegre', vuelta: 'alegre', hola: 'hola', risa: 'risa', susto: 'susto', baile: 'baile', sueno: 'sueno' };
+    function toca(q, t) {
+      const u = q.fig.userData, p = q.p, n = u.toques = (u.toques || 0) + 1; if (op.vista.situacion === 'extincion') { g.Sonido && g.Sonido.luz(); u.reac = { t, k: 'salto', n }; return; }
+      const orden = p.tiene('miedosa') ? ['susto', 'hola', 'risa', 'salto', 'vuelta', 'baile'] : p.tiene('bromista') ? ['risa', 'vuelta', 'salto', 'baile', 'hola'] : ['hola', 'salto', 'risa', 'vuelta', 'baile'], k = q.act.pose === 'cama' ? 'sueno' : orden[(n - 1) % orden.length]; u.reac = { t, k, n };
+      if (q === foco) { foco.dice = { t, x: FRASES[k][Math.floor(M.dado('frase', p.semilla, n) * 3)] }; pinta2(); } if (g.Sonido) g.Sonido.voz(p, VOZ[k]);
+    }
+    const DURA = 1.7;
+    function reacciona(o, t) {
+      const u = o.userData, r = u.reac, x = (t - r.t) / DURA; if (x < 0 || x > 1) { u.reac = null; return; } const [i, d] = u.br, e = Math.sin(x * Math.PI), y = Math.abs(Math.sin(x * Math.PI * 3));
+      if (r.k === 'sueno') { u.t.position.x += Math.sin(x * TAU) * .05; u.t.position.y += e * .05; u.cab.rotation.y = -1.1 + e * .9; u.ojos.forEach(q => q.scale.y = x > .25 && x < .6 ? .02 : .004); return; }
+      u.util.visible = false; i.rotation.set(0, 0, -.35); d.rotation.set(0, 0, .35);
+      if (r.k === 'salto') { u.t.position.y = y * .42 * (1 - x * .5); i.rotation.x = d.rotation.x = -2.8 * e; } else if (r.k === 'vuelta') { u.t.rotation.y = suave(x) * TAU * 2; u.t.position.y = e * .12; i.rotation.z = -.35 - e; d.rotation.z = .35 + e; }
+      else if (r.k === 'hola') { d.rotation.x = -2.7 * Math.min(1, e * 2); d.rotation.z = .35 + Math.sin(t * 16) * .4; u.t.position.y = y * .07; } else if (r.k === 'risa') { u.t.rotation.z = Math.sin(t * 24) * .09; u.t.rotation.x = -.12 * e; u.t.position.y = Math.abs(Math.sin(t * 18)) * .04; i.rotation.x = d.rotation.x = -.9; }
+      else if (r.k === 'susto') { u.t.position.y = x < .3 ? Math.sin(x / .3 * Math.PI) * .38 : 0; i.rotation.x = d.rotation.x = -2.2 * e; u.t.position.x = x > .3 ? Math.sin(t * 40) * .015 : 0; u.ojos.forEach(q => q.scale.y = .052); } else { const b = Math.sin(t * 11); u.t.position.y = Math.abs(b) * .12; u.t.rotation.y = b * .5; i.rotation.x = -2.4 + b * .6; d.rotation.x = -2.4 - b * .6; }
+      if (['hola', 'risa', 'salto', 'baile'].includes(r.k) && k > .8) vida.icono({ hola: 'corazon', risa: 'risa', salto: 'estrella', baile: 'nota' }[r.k], o.position.clone().multiplyScalar(1 + .95 / R).addScaledVector(marco(o.position.clone().normalize()).e, .42), o.position.clone().normalize(), x);
+    }
+    const anima = (o, pose, anda, t, s, m) => { mueve(o, pose, anda, t, s, m); if (o.userData.reac) reacciona(o, t); };
+    function mueve(o, pose, anda, t, s, m) {
       const u = o.userData, w = t * 7 + s; u.util.visible = u.gorro.visible = pose === 'trabajo'; const lie = pose === 'cama'; u.pi.forEach(k => k.visible = !lie); u.t.rotation.set(0, 0, 0); u.t.position.set(0, 0, 0); u.ojos.forEach(k => k.scale.y = lie || (t + s) % 4.3 < .13 ? .004 : .034);
       if (lie) { u.t.rotation.z = Math.PI / 2; u.t.position.set(.42, .62, 0); u.t.rotation.y = 0; u.br.forEach(b => b.rotation.x = 0); u.cab.rotation.set(0, -1.1, 0); return; } u.cab.rotation.set(0, Math.sin(t * .7 + s) * .25, Math.sin(t * .9 + s) * .05);
       if (anda) { u.pi[0].rotation.x = Math.sin(w) * .7; u.pi[1].rotation.x = -Math.sin(w) * .7; u.br[0].rotation.x = -Math.sin(w) * .6; u.br[1].rotation.x = pose === 'trabajo' ? -.5 : Math.sin(w) * .6; u.t.position.y = Math.abs(Math.cos(w)) * .035; }
       else { u.pi.forEach(k => k.rotation.x = 0); u.t.position.y = Math.sin(t * 2.2 + s) * .008; if (pose === 'trabajo') { u.br[1].rotation.x = -1.15 + Math.sin(t * 4.5 + s) * .6; u.br[0].rotation.x = -.5; u.cab.rotation.x = .18; } else { const saluda = (t + s * 2) % 9 < 2; u.br[1].rotation.x = saluda ? -2.7 : Math.sin(t * 1.6 + s) * .12; u.br[1].rotation.z = saluda ? .35 + Math.sin(t * 9) * .3 : .35; u.br[0].rotation.x = -Math.sin(t * 1.6 + s) * .12; } }
       if (anda || pose === 'trabajo') u.br[1].rotation.z = .35; u.br[0].rotation.z = -.35;
+      if (m && m.amb) { const [i, d] = u.br, q = Math.sin(t * 5); u.util.visible = false; i.rotation.set(0, 0, -.2); d.rotation.set(0, 0, .2); switch (m.amb[3]) {
+        case 'riega': d.rotation.x = -1.25 + Math.sin(t * 2) * .12; u.t.rotation.x = .1; u.cab.rotation.set(.22, 0, 0); break; case 'recoge': { const b = Math.max(0, Math.sin(t * 1.7)); u.t.rotation.x = b * .75; u.t.position.y = -b * .06; d.rotation.x = -.5 - b * .9; i.rotation.x = -.3 - b * .8; u.cab.rotation.set(-.1, 0, 0); break; }
+        case 'golpea': d.rotation.x = -1.7 + Math.max(-.2, Math.sin(t * 7)) * .9; u.t.rotation.x = .08; u.cab.rotation.set(.1, 0, 0); break; case 'calienta': i.rotation.x = d.rotation.x = -1.3 + q * .06; u.cab.rotation.set(.12, 0, 0); break; case 'empuja': i.rotation.x = d.rotation.x = -1.5; u.t.rotation.x = .22 + Math.sin(t * 9) * .05; u.t.position.x = Math.sin(t * 9) * .012; break;
+        case 'lanza': { const c = (t * .55) % 1; d.rotation.x = c < .55 ? .5 + c : c < .68 ? mix(1, -2.3, (c - .55) / .13) : mix(-2.3, 0, (c - .68) / .32); u.t.rotation.x = c > .55 && c < .85 ? .16 : -.05; break; } case 'mira': i.rotation.x = 0; d.rotation.x = -2; d.rotation.z = .1; u.cab.rotation.set(-.32, Math.sin(t * .8) * .3, 0); break; default: i.rotation.x = -1.1 + q * .18; d.rotation.x = -1.2 - q * .2; u.cab.rotation.set(.14, 0, 0); } return; }
       if (!m || !m.gesto) return; const [i, d] = u.br, l = m.lado, habla = Math.sin(t * 1.4) * l > 0; u.util.visible = false; u.cab.rotation.set(0, 0, 0); i.rotation.set(0, 0, -.35); d.rotation.set(0, 0, .35);
       if (m.gesto === 'abrazo') { i.rotation.x = d.rotation.x = -1.5; i.rotation.z = .35; d.rotation.z = -.35; u.cab.rotation.z = l * .22; u.t.rotation.x = .06; u.t.rotation.z = Math.sin(t * 2.2) * .04; }
       else if (m.gesto === 'amor') { const b = l < 0 ? d : i; b.rotation.z = l < 0 ? .85 : -.85; u.cab.rotation.z = l * .2; u.t.rotation.z = Math.sin(t * 1.5) * .05; }
       else if (m.gesto === 'choque') { const q = Math.max(0, Math.sin(t * 2.6)); d.rotation.x = -1.2 - q * 1.2; u.t.position.y = q * q * .09; }
-      else if (m.gesto === 'juego') { const q = (t * .8 + m.cx) % 2, yo = l < 0 ? Math.min(q, 2 - q) : 1 - Math.min(q, 2 - q); i.rotation.x = d.rotation.x = -1.7 + yo * 1.1; u.t.position.y = Math.max(0, .3 - yo) * .25; }
+      else if (m.gesto === 'juego') { const q = (t * .8) % 2, yo = l < 0 ? Math.min(q, 2 - q) : 1 - Math.min(q, 2 - q); i.rotation.x = d.rotation.x = -1.7 + yo * 1.1; u.t.position.y = Math.max(0, .3 - yo) * .25; }
       else if (m.gesto === 'pelea') { if (habla) { d.rotation.x = -1.5 + Math.sin(t * 13) * .45; i.rotation.x = -.7; u.t.rotation.x = .14; u.cab.rotation.x = Math.sin(t * 11) * .08; } else { i.rotation.x = d.rotation.x = -.9; i.rotation.z = .5; d.rotation.z = -.5; u.cab.rotation.y = l * .5; } }
       else if (m.gesto === 'baile') { const b = Math.sin(t * 6); u.t.position.y = Math.abs(b) * .09; u.t.rotation.y = Math.sin(t * 3) * .55; i.rotation.x = -2.5 + b * .5; d.rotation.x = -2.5 - b * .5; u.pi[0].rotation.x = b * .5; u.pi[1].rotation.x = -b * .5; }
       else if (m.gesto === 'saludo') { d.rotation.x = -2.7; d.rotation.z = .35 + Math.sin(t * 9 + l) * .35; }
@@ -1037,13 +1181,17 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 
       plaza(o) { if (op.vista.pob < 1000) { hoguera(o, 0, -.9, 1.1); for (let i = 0; i < 5; i++) { const a = Math.PI + i / 4 * Math.PI; const l = pon(o, 'cil', 0x8d5130, Math.cos(a) * 1.6, .12, -.9 + Math.sin(a) * 1.3, .12, .8, .12); l.rotation.set(0, -a + Math.PI / 2, Math.PI / 2); } } else { pon(o, 'cil', 0xe9d5bf, 0, .02, -.4, 2.9, .05, 2.9); pon(o, 'cil', 0xfbe6d2, 0, .16, -1.4, 1, .32, 1); pon(o, 'cil', 0x6fc7c9, 0, .3, -1.4, .85, .08, .85); pon(o, 'cil', 0xfbe6d2, 0, .6, -1.4, .14, .9, .14); pon(o, 'bola', 0x9fe0d6, 0, 1.15, -1.4, .22); for (const x of [-2.3, 2.3]) { pon(o, 'cil', 0x2f6f74, x, .8, -1, .04, 1.6, .04); pon(o, 'bola', ventana, x, 1.65, -1, .15); } } },
       casa(o, f, p) { const c = p ? +('0x' + g.Ficha.VEST[Math.floor(p.aspecto.pelo * 8)].slice(1)) : 0xe8573f; pon(o, 'caja', 0xfbeedd, .5, .75, -1.7, 2.2, 1.5, 1.5); const t = pon(o, 'pir', c, .5, 1.95, -1.7, 1.85, 1, 1.4); t.castShadow = true; pon(o, 'caja', 0x7a4a33, .5, .42, -.93, .42, .84, .05); for (const x of [-.2, 1.2]) pon(o, 'caja', ventana, x, .85, -.93, .4, .4, .04); planta(o, -1.7, -1.3, 1.1); pon(o, 'caja', 0xa8604c, 1.15, 2.2, -1.9, .24, .7, .24); for (let i = 0; i < 4; i++) { const h = pon(o, 'bola', 0xf6efe6, 1.15, 2.6, -1.9, .1, .1, .1, { transparent: true, opacity: .5 }); h.castShadow = false; h.userData.humo = i / 4 + .001; gira.push(h); } for (let i = 0; i < 5; i++) pon(o, 'bola', [0xe8573f, 0xf2b84b, 0xc96f9a][i % 3], 1.9 + (i % 2) * .2, .12, -.8 + i * .22, .07); },
       cama(o, f, p) { const c = rasgosCol(p), n = v => +('0x' + v.slice(1)); pon(o, 'caja', 0xa8663f, 0, .04, 0, 3.2, .08, 2.6); pon(o, 'caja', 0xe9b795, 0, 1, -1.3, 3.2, 2, .12); pon(o, 'caja', 0xf3cdb0, -1.55, 1, 0, .12, 2, 2.6); pon(o, 'caja', 0x7a4a33, .75, 1.25, -1.23, .8, .7, .05); pon(o, 'caja', ventana, .75, 1.25, -1.21, .68, .58, .05); pon(o, 'caja', 0x7a4a33, -.95, .4, -.1, .1, .75, 1); pon(o, 'caja', 0x7a4a33, .95, .28, -.1, .1, .5, 1); pon(o, 'caja', 0xfbf0e0, 0, .34, -.1, 1.85, .2, .95); pon(o, 'caja', 0xfffaf0, -.62, .48, -.1, .4, .1, .65); pon(o, 'bola', n(c.ropa), .3, .5, -.1, .68, .26, .5); pon(o, 'caja', 0x8d5130, 1.25, .25, -.8, .35, .42, .35); pon(o, 'bola', ventana, 1.25, .6, -.8, .11); },
-      memoria() { }
+      memoria() { },
+      hielo(o) { const n = 0xf4fafb, g2 = 0xcfe6ea; pon(o, 'media', n, -1.1, 0, -2.1, 1.35, 1.15, 1.25); pon(o, 'dona', g2, -1.1, .02, -2.1, 1.3, 1.2, .5).rotation.x = Math.PI / 2; pon(o, 'media', n, -1.1, 0, -1, .5, .62, .55); pon(o, 'media', 0x2c5560, -1.1, 0, -.62, .34, .46, .2); pon(o, 'bola', n, 1.75, .3, -.3, .36); pon(o, 'bola', n, 1.75, .82, -.3, .26); pon(o, 'bola', n, 1.75, 1.2, -.3, .19); pon(o, 'cono', 0xe88a3a, 1.75, 1.2, -.05, .03, .16, .03).rotation.x = Math.PI / 2; for (const x of [-.07, .07]) pon(o, 'bola', 0x2b2024, 1.75 + x, 1.26, -.13, .022); pon(o, 'cil', 0xe8573f, 1.75, 1.03, -.3, .2, .07, .2); pon(o, 'cil', 0x2b2f4a, 1.75, 1.42, -.3, .14, .2, .14); for (const [x, z, h] of [[-3.1, -1.6, 1.5], [2.9, -2, 2], [3.4, -1.5, 1.2]]) pon(o, 'cono', 0xbfe6ee, x, h / 2, z, .35, h, .35, { flatShading: true }); },
+      tienda(o, x, z) { pon(o, 'pir', 0xe8573f, x, .75, z, 1.3, 1.5, 1.2); pon(o, 'pir', 0x5b2f2a, x, .5, z + .33, .55, 1, .75); pon(o, 'cil', 0x8d5130, x, 1.55, z, .03, .3, .03); },
+      pradera(o) { DECO.tienda(o, -1.9, -1.9); hoguera(o, 1.9, -.4, .7); planta(o, 2.9, -2.1, 1.5); planta(o, .7, -3, 1.2, 0x7fae5c); for (let i = 0; i < 14; i++) pon(o, 'bola', [0xf0739a, 0xf2b84b, 0xfff3e2][i % 3], -3 + i * .45, .14, -.9 - fr(i * 3.3) * 1.6, .06); },
+      acampada(o, f, p) { DECO.tienda(o, -.4, -2.3); hoguera(o, 2, -.7, .7); const c = rasgosCol(p), n = v => +('0x' + v.slice(1)); pon(o, 'caja', 0x8d5130, 0, .2, -.1, 1.9, .4, .95); pon(o, 'caja', 0xfffaf0, -.62, .46, -.1, .4, .12, .65); pon(o, 'bola', n(c.ropa), .3, .5, -.1, .68, .26, .5); }
     };
     function hoguera(o, x, z, s) { for (let i = 0; i < 3; i++) { const l = pon(o, 'cil', 0x5b3a2a, x, .08, z, .07 * s, .8 * s, .07 * s); l.rotation.set(0, i * 1.05, Math.PI / 2); } const b = new T.MeshBasicMaterial({ color: 0xff8a45 }), y = new T.MeshBasicMaterial({ color: 0xffe08a }); const f = new T.Group(); f.position.set(x, .1, z); const m = pon(f, 'cono', b, 0, .32 * s, 0, .24 * s, .66 * s, .24 * s), n = pon(f, 'cono', y, 0, .2 * s, .04, .13 * s, .4 * s, .13 * s); m.castShadow = n.castShadow = false; f.userData.llama = 1; o.add(f); gira.push(f); }
     let deco = new T.Group(); esc3.add(deco);
     function decora(c, tipo, f, p) {
       esc3.remove(deco); deco = new T.Group(); esc3.add(deco); gira.length = 0; if (!c || op.vista.situacion === 'extincion') return; const mete = (t, w, q) => { const o = new T.Group(); DECO[t](o, w, q); o.quaternion.copy(w.q); o.position.copy(w.d).multiplyScalar(R); deco.add(o); }, pob = op.vista.pob;
-      if (tipo) mete(tipo, f, p); if (pob < 1) return; const otros = pob < 10 ? ['plaza'] : pob < 200 ? ['plaza', 'campo', 'obra', 'bosque'] : ['plaza', ...TIPOS.filter(t => t !== 'refugio' || pob >= 3e5), 'mar']; for (const t of otros) if (t !== tipo) { const w = sitio(c, t); if (!f || !estorba(w.d, f, 3.6)) mete(t, w); }
+      if (tipo) mete(tipo, f, p); if (pob < 1 || c.i >= nc) return; const otros = pob < 10 ? ['plaza'] : pob < 200 ? ['plaza', 'campo', 'obra', 'bosque'] : ['plaza', ...TIPOS.filter(t => t !== 'refugio' || pob >= 3e5), 'mar']; for (const t of otros) if (t !== tipo) { const w = sitio(c, t); if (!f || !estorba(w.d, f, 3.6)) mete(t, w); }
     }
 
     // ---- cámara
@@ -1053,17 +1201,17 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 
     const orbita = () => V(Math.sin(ang) * Math.cos(incl), Math.sin(incl), Math.cos(ang) * Math.cos(incl));
     function enfoca(p, nombre) {
       if (!listo) { pendiente = [p, nombre]; return; } suelta2();
-      const a = M.ahora(p, op.mundo, Date.now()), c = vive(p), f = a.tipo === 'memoria' ? marco(orbita().applyAxisAngle(Y, .3)) : sitio(c, a.tipo, p.semilla), fig = figura(p), era = k > .5 && foco;
+      const a = M.ahora(p, op.mundo, Date.now()), L = a.tipo === 'memoria' ? null : lugar(vive(p), a, p.semilla), c = L ? L.c : vive(p), tipo = L ? L.t : a.tipo, f = L ? L.f : marco(orbita().applyAxisAngle(Y, .3)), fig = figura(p), era = k > .5 && foco;
       foco = { p, nombre, c, f, act: a, s: (p.semilla % 99991) / 13.7, fig }; if (a.tipo === 'memoria') fig.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.emissive.set(0xffd890); o.material.emissiveIntensity = .55; o.castShadow = false; } });
       const q = compania(p, a); if (q) { const s2 = (q.p.semilla % 99991) / 13.7, z = { P: 27, D: 17, t0: null, k: Math.floor(M.dado('gesto', p.semilla, reloj().dia, Math.floor(reloj().h * 6)) * 7), cx: 0, cz: 1.15, g: GESTOS[q.tipo], tipo: q.tipo }; foco.enc = { ...z, lado: -1 }; foco.con = { ...q, f, s: s2, act: { ...a, pose: 'pie' }, lejos: 1.7, enc: { ...z, lado: 1 }, fig: figura(q.p) }; }
       const ms = M.mascota(p); if (ms && a.tipo !== 'memoria') foco.bicho = vida.bicho(ms, p.semilla);
-      decora(c, a.tipo, f, p); alfombra(f, a.tipo === 'cama'); foco.clima = a.tipo === 'cama' || a.tipo === 'memoria' ? '' : clima(c); levanta(f); yaw = a.tipo === 'cama' ? .25 : 0; cerca = 5.6; const cd = era ? orbDesde() : orbita(); vuelo = { t0: performance.now(), dur: quieto ? 1 : era ? 4200 : 4600, de: cd, ini: era ? k : 0 }; etiqueta.hidden = true; etiqueta.innerHTML = '<b></b><span></span>'; pinta2(); caja.classList.add('cerca'); arranca();
+      decora(c, tipo, f, p); alfombra(f, tipo === 'cama'); foco.clima = tipo === 'cama' || a.tipo === 'memoria' ? '' : clima(c); if (tipo === 'acampada' && foco.clima === 'lluvia') foco.clima = 'luces'; foco.amb = { t0: null }; if (a.viaje && a.tipo !== 'cama') { const u = fig.userData.t; pon(u, 'caja', 0xa8663f, 0, .5, -.2, .26, .3, .16); pon(u, 'cil', 0xf2b84b, 0, .69, -.2, .06, .3, .06).rotation.z = Math.PI / 2; } if (foco.clima === 'lluvia') for (const q2 of [foco, foco.con]) if (q2) { const u = q2.fig.userData.t; pon(u, 'cil', 0x5b3a2a, .2, .95, .05, .014, .9, .014); pon(u, 'cono', [0xe8573f, 0xf2b84b, 0x2f8f8b, 0xc96f9a][q2.p.semilla % 4], .12, 1.45, 0, .5, .24, .5); } pista(); levanta(f); mideSolidos(); yaw = a.tipo === 'cama' ? .25 : 0; cerca = 5.6; const cd = era ? orbDesde() : orbita(); vuelo = { t0: performance.now(), dur: quieto ? 1 : era ? 4200 : 4600, de: cd, ini: era ? k : 0 }; etiqueta.hidden = true; etiqueta.innerHTML = '<b></b><span></span>'; pinta2(); caja.classList.add('cerca'); arranca();
     }
     const suelta2 = () => { if (!foco) return; quita(foco.fig); if (foco.con) quita(foco.con.fig); if (foco.bicho) quita(foco.bicho.o); };
     const orbDesde = () => cam.position.clone().normalize();
-    const pinta2 = () => { etiqueta.firstChild.textContent = '@' + foco.nombre; etiqueta.lastChild.textContent = foco.gesto && foco.con ? HACE[foco.gesto] + ' ' + QUIEN[foco.con.tipo] + M.num(foco.con.n) : foco.act.accion; };
+    const pinta2 = () => { etiqueta.firstChild.textContent = '@' + foco.nombre; etiqueta.lastChild.textContent = foco.dice ? foco.dice.x : foco.hace ? foco.hace[5] : foco.gesto && foco.con ? HACE[foco.gesto] + ' ' + QUIEN[foco.con.tipo] + M.num(foco.con.n) : foco.act.accion; };
     const quita = o => { esc3.remove(o); };
-    function vuelve() { if (!foco) return; const d = foco.f.d; incl = clamp(Math.asin(d.y), -1, 1); ang = Math.atan2(d.x, d.z); vuelo = { vuelta: true, t0: performance.now(), dur: quieto ? 1 : 2600, ini: k }; etiqueta.hidden = true; caja.classList.remove('cerca'); }
+    function vuelve() { if (!foco) return; cartel.hidden = true; const d = foco.f.d; incl = clamp(Math.asin(d.y), -1, 1); ang = Math.atan2(d.x, d.z); vuelo = { vuelta: true, t0: performance.now(), dur: quieto ? 1 : 2600, ini: k }; etiqueta.hidden = true; caja.classList.remove('cerca'); }
     let pendiente = null;
     function camara(ahora) {
       let e = 1, giro = orbita(), dF = foco && foco.f.d;
@@ -1092,19 +1240,27 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 
       if (!activo) return; requestAnimationFrame(cuadro); if (!listo) return; const t = (Date.now() / 1000) % 1e6;
       if (ahora - tAct > 15000) { tAct = ahora; activa(); if (foco && !vuelo) { const a = M.ahora(foco.p, op.mundo, Date.now()); if (a.tipo !== foco.act.tipo) enfoca(foco.p, foco.nombre); else if (a.accion !== foco.act.accion) { foco.act = a; pinta2(); } } }
       if (!foco && !vuelo && !arrastra) { ang += (quieto ? 0 : .00055) + vel; vel *= .94; } if (foco && !arrastra) { yaw += vel; vel *= .9; }
-      let mia = null, yoM = null; const dt = Math.min(.05, (ahora - tCua) / 1000); tCua = ahora; vida.empieza(); if (foco && !vuelo && foco.enc && foco.enc.t0 === null) foco.enc.t0 = foco.con.enc.t0 = t + 1.5;
+      let mia = null, yoM = null; const dt = Math.min(.05, (ahora - tCua) / 1000); tCua = ahora; vida.empieza(); if (foco && !vuelo && foco.enc && foco.enc.t0 === null) foco.enc.t0 = foco.con.enc.t0 = t + 1.5; if (foco && !vuelo && foco.amb && foco.amb.t0 === null) foco.amb.t0 = t + 2.5;
       if (foco) { const w = foco.act.tipo; if (w === 'memoria') { pie.copy(foco.f.d).multiplyScalar(R + 2.2 + Math.sin(t) * .12); foco.fig.position.copy(pie); foco.fig.quaternion.copy(foco.f.q); anima(foco.fig, 'pie', false, t, foco.s); }
-        else if (w === 'cama') { pie.copy(foco.f.d).multiplyScalar(R + .1); foco.fig.position.copy(mover(foco.f, 0, -.1)).multiplyScalar(R + .02); foco.fig.quaternion.copy(foco.f.q); anima(foco.fig, 'cama', false, t, foco.s); }
-        else { const { w: b, m } = donde({ ...foco }, t, true); mia = b.d; const q = b.q.clone().multiply(giroY.setFromAxisAngle(EY, m.g)); v1.copy(b.d).multiplyScalar(R + .02); if (!foco.ya) { foco.ya = true; foco.fig.quaternion.copy(q); pie.copy(v1); } foco.fig.position.copy(v1); foco.fig.quaternion.slerp(q, .14); pie.lerp(v1, .06); anima(foco.fig, foco.act.pose, m.anda, t, foco.s, m); if (foco.gesto !== m.gesto) { foco.gesto = m.gesto; pinta2(); } if (m.gesto) vida.gesto(foco.f, m.gesto, m.cx, m.cz, SEP[m.gesto], t, m.cx); yoM = m; } }
-      let suya = null; if (foco && foco.con) { const c = foco.con, { w, m } = donde(c, t, true); suya = w.d; c.fig.position.copy(w.d).multiplyScalar(R + .02); q4.copy(w.q).multiply(giroY.setFromAxisAngle(EY, m.g)); if (c.ya) c.fig.quaternion.slerp(q4, .14); else c.fig.quaternion.copy(q4); c.ya = true; anima(c.fig, 'pie', m.anda, t, c.s, m); }
-      if (foco && foco.bicho) vida.sigue(foco.bicho, foco.f, yoM ? yoM.x : 0, yoM ? yoM.z : 0, dt, t, foco.act.tipo === 'cama');
-      const cerquita = [], lim = Math.cos(13 / R);
+        else if (w === 'cama') { pie.copy(foco.f.d).multiplyScalar(R + .1); foco.fig.position.copy(mover(foco.f, 0, -.1)).multiplyScalar(R + .02); foco.fig.quaternion.copy(foco.f.q); anima(foco.fig, 'cama', false, t, foco.s); if (foco.dice && t - foco.dice.t > 2.4) { foco.dice = null; pinta2(); } }
+      }
+      // Quién está cerca: primero se decide adónde va cada cual y luego nadie atraviesa a nadie
+      const lim = Math.cos(13 / R), grupo = [], cerquita = []; let yo = null, suyo = null;
+      if (foco && !['memoria', 'cama'].includes(foco.act.tipo)) { yo = { h: foco, peso: 6, ...donde({ ...foco }, t, true) }; grupo.push(yo); if (foco.con) { suyo = { h: foco.con, peso: 4, ...donde(foco.con, t, true) }; grupo.push(suyo); } }
+      const NADA = i => { m4.makeScale(0, 0, 0); gente.ropa.setMatrixAt(i, m4); }, pinta = (i, h, w, m) => { q4.copy(w.q).multiply(giroY.setFromAxisAngle(EY, m.g)); const b = m.anda ? Math.abs(Math.sin(t * 7 + h.s)) * .05 : 0, esc = mix(1.5, 1, suave(k * 1.5)); m4.compose(v1.copy(w.d).multiplyScalar(R + b), q4, v2.set(esc, esc, esc)); gente.ropa.setMatrixAt(i, m4); };
       hab.forEach((h, i) => {
-        const soyYo = foco && (h.p.semilla === foco.p.semilla || (foco.con && h.p.semilla === foco.con.p.semilla)); if (h.act.tipo === 'cama' || soyYo) { m4.makeScale(0, 0, 0); gente.ropa.setMatrixAt(i, m4); return; }
-        const { w, m } = donde(h, t, false); if (foco && k > .6 && w.d.dot(foco.f.d) > lim) { const l = w.d.distanceTo(foco.f.d); if (v1.copy(w.d).multiplyScalar(R + .6).distanceTo(cam.position) > 2.9 && (!mia ? l * R > 2.7 : v2.copy(w.d).sub(mia).multiplyScalar(R), v2.length() > .75 && (foco.act.tipo !== 'cama' || l * R > 4.4) && (!suya || w.d.distanceTo(suya) * R > .7) && !(v2.dot(foco.f.s) > 0 && Math.abs(v2.dot(foco.f.e)) < .7))) cerquita.push([l, h, w, m, i]); else { m4.makeScale(0, 0, 0); gente.ropa.setMatrixAt(i, m4); return; } }
-        q4.copy(w.q).multiply(giroY.setFromAxisAngle(EY, m.g)); const b = m.anda ? Math.abs(Math.sin(t * 7 + h.s)) * .05 : 0, esc = mix(1.5, 1, suave(k * 1.5)); m4.compose(v1.copy(w.d).multiplyScalar(R + b), q4, v2.set(esc, esc, esc)); gente.ropa.setMatrixAt(i, m4);
+        if (h.act.tipo === 'cama' || (foco && (h.p.semilla === foco.p.semilla || (foco.con && h.p.semilla === foco.con.p.semilla)))) return NADA(i);
+        const { w, m } = donde(h, t, false); if (!foco || k <= .6 || w.d.dot(foco.f.d) <= lim) { h.cu = null; return pinta(i, h, w, m); }
+        const c = h.cu && h.cu.foco === foco ? h.cu : null, [x, z] = c ? [c.x, c.z] : local(w.d), y = yo && foco.cu ? foco.cu : { x: 0, z: 0 }, delante = z > y.z && Math.abs(x - y.x) < .7;
+        if (v1.copy(mover(foco.f, x, z)).multiplyScalar(R + .6).distanceTo(cam.position) <= 2.9 || delante || (foco.act.tipo === 'cama' && Math.hypot(x, z) < 4.4)) { h.cu = null; return NADA(i); }
+        grupo.push({ h, i, w, m, peso: 1 });
       });
-      cerquita.sort((a, b) => a[0] - b[0]); const vivas = new Set(); for (const [, h, w, m, i] of cerquita.slice(0, movil ? 9 : 18)) { let o = cercanas.get(h); if (!o) { o = figura(h.p); cercanas.set(h, o); } vivas.add(h); o.position.copy(w.d).multiplyScalar(R + .02); o.quaternion.copy(w.q).multiply(giroY.setFromAxisAngle(EY, m.g)); anima(o, h.act.pose, m.anda, t, h.s, m); if (m.gesto && (m.lado < 0 || !vivas.has(h.enc.con))) vida.gesto(h.f, m.gesto, m.cx, m.cz, SEP[m.gesto], t, m.cx); m4.makeScale(0, 0, 0); gente.ropa.setMatrixAt(i, m4); } for (const [h, o] of cercanas) if (!vivas.has(h)) { quita(o); cercanas.delete(h); }
+      if (grupo.length) fisica(grupo, dt);
+      if (yo) { const { w: b, m } = yo, q = b.q.clone().multiply(giroY.setFromAxisAngle(EY, m.g)); v1.copy(b.d).multiplyScalar(R + .02); if (!foco.ya) { foco.ya = true; pie.copy(v1); } foco.fig.position.copy(v1); foco.fig.quaternion.copy(q); pie.lerp(v1, .06); anima(foco.fig, foco.act.pose, m.anda, t, foco.s, m); if (foco.dice && t - foco.dice.t > 2.4) { foco.dice = null; pinta2(); } if (foco.gesto !== m.gesto || foco.hace !== m.amb) { foco.gesto = m.gesto; foco.hace = m.amb; pinta2(); } if (m.amb && !foco.fig.userData.reac) vida.salta(m.amb[4], foco.f, m.x, m.z, m.g, t, .3); if (m.gesto) vida.gesto(foco.f, m, t, 0); yoM = m; }
+      if (suyo) { const { w, m } = suyo, c = foco.con; c.fig.position.copy(w.d).multiplyScalar(R + .02); c.fig.quaternion.copy(w.q).multiply(giroY.setFromAxisAngle(EY, m.g)); anima(c.fig, 'pie', m.anda, t, c.s, m); }
+      if (foco && foco.bicho) vida.sigue(foco.bicho, foco.f, yoM ? yoM.x : 0, yoM ? yoM.z : 0, dt, t, foco.act.tipo === 'cama', saca);
+      for (const q of grupo) if (q.i !== undefined) { cerquita.push([Math.hypot(q.h.cu.x, q.h.cu.z), q.h, q.w, q.m, q.i]); pinta(q.i, q.h, q.w, q.m); }
+      cerquita.sort((a, b) => a[0] - b[0]); const vivas = new Set(); for (const [, h, w, m, i] of cerquita.slice(0, movil ? 9 : 18)) { let o = cercanas.get(h); if (!o) { o = figura(h.p); cercanas.set(h, o); } vivas.add(h); o.userData.p = h.p; o.position.copy(w.d).multiplyScalar(R + .02); o.quaternion.copy(w.q).multiply(giroY.setFromAxisAngle(EY, m.g)); anima(o, h.act.pose, m.anda, t, h.s, m); if (m.amb) vida.salta(m.amb[4], foco.f, m.x, m.z, m.g, t, fr(h.s)); if (m.gesto && (m.lado < 0 || !vivas.has(h.enc.con))) vida.gesto(foco.f, m, t, fr(h.s)); m4.makeScale(0, 0, 0); gente.ropa.setMatrixAt(i, m4); } for (const [h, o] of cercanas) if (!vivas.has(h)) { quita(o); cercanas.delete(h); }
       gente.ropa.instanceMatrix.needsUpdate = true; for (const o of gira) { if (o.userData.llama) o.scale.set(1, .9 + Math.sin(t * 11) * .12, 1); else if (o.userData.humo) { const u = (t * .16 + o.userData.humo) % 1; o.position.set(1.15 + u * u * .7, 2.6 + u * 1.7, -1.9); o.scale.setScalar(.08 + Math.sin(u * Math.PI) * .2); } else if (o.userData.barco) o.rotation.z = Math.sin(t * 1.3) * .08; else o.rotation.z = t * .6; }
       if (!quieto) nubes.rotation.y = t * .004 % TAU; almas.rotation.set(.15, t * .02 % TAU, .3); camara(ahora); luz(); vida.acaba(); vida.anima(t, k, nocheA, cam); vida.tiempo(foco && foco.clima, foco && foco.f, t, k); const sx = W / H > 1.25 && op.lado ? W * .2 * (1 - suave(k * 2)) : 0; cam.setViewOffset(W, H, -sx, 0, W, H); ren.render(esc3, cam);
       if (foco && !vuelo) { v1.copy(foco.fig.position).addScaledVector(foco.f.d, foco.act.tipo === 'cama' ? 1.15 : 1.42).project(cam); etiqueta.style.transform = `translate(-50%,-100%) translate(${clamp((v1.x + 1) / 2 * W, 120, W - 120)}px,${clamp((1 - v1.y) / 2 * H, 84, H - 20)}px)`; }
@@ -1113,6 +1269,14 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 
     let arrastra = null; const dedos = new Map(); let pin = 0;
     lienzo.addEventListener('pointerdown', e => { dedos.set(e.pointerId, e); lienzo.setPointerCapture(e.pointerId); arrastra = { x: e.clientX, y: e.clientY }; vel = 0; lienzo.style.cursor = 'grabbing'; });
     lienzo.addEventListener('pointermove', e => { if (!dedos.has(e.pointerId)) return; dedos.set(e.pointerId, e); if (dedos.size === 2) { const [a, b] = [...dedos.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (pin) acerca(pin / d); pin = d; return; } const dx = e.clientX - arrastra.x, dy = e.clientY - arrastra.y; arrastra = { x: e.clientX, y: e.clientY }; if (vuelo) return; const s = foco ? .007 : .005 * zoomG; vel = -dx * s * .4; if (foco) yaw -= dx * s; else { ang -= dx * s; if (e.pointerType === 'mouse') incl = clamp(incl + dy * s, -1.2, 1.2); } });
+    let baja = null; const cartel = document.createElement('p'); cartel.className = 'pista'; cartel.hidden = true; caja.append(cartel); const pista = () => { cartel.textContent = 'Toca a tu personita'; cartel.hidden = tocada; }; let tocada = false;
+    lienzo.addEventListener('pointerdown', e => { baja = dedos.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; });
+    lienzo.addEventListener('pointerup', e => {
+      if (!baja || !foco || vuelo || performance.now() - baja.t > 450 || Math.hypot(e.clientX - baja.x, e.clientY - baja.y) > 12) return; const b = lienzo.getBoundingClientRect(), X = e.clientX - b.left, Y2 = e.clientY - b.top, t = (Date.now() / 1000) % 1e6; let mejor = null, md = 1;
+      const prueba = (o, alto, ancho, f) => { const d = v1.copy(o.position).normalize(), a = V().copy(o.position).project(cam), c = V().copy(o.position).addScaledVector(d, alto).project(cam); if (a.z > 1) return; const ax = (a.x + 1) / 2 * W, ay = (1 - a.y) / 2 * H, cx = (c.x + 1) / 2 * W, cy = (1 - c.y) / 2 * H, h = Math.max(24, Math.hypot(ax - cx, ay - cy)), q = Math.max(Math.abs(X - (ax + cx) / 2) / Math.max(24, h * ancho), Math.abs(Y2 - (ay + cy) / 2) / (h * .62)); if (q < md) { md = q; mejor = f; } };
+      const yo = foco, lie = yo.act.tipo === 'cama'; prueba(yo.fig, lie ? .95 : 1.1, lie ? 1.1 : .42, () => toca(yo, t)); if (yo.con) prueba(yo.con.fig, 1.1, .4, () => toca(yo.con, t)); if (yo.bicho) prueba(yo.bicho.o, .5, .6, () => { yo.bicho.salto = t; g.Sonido && g.Sonido.bicho(yo.bicho.ms.tipo); });
+      if (!mejor) for (const o of cercanas.values()) prueba(o, 1.1, .4, () => toca({ fig: o, p: o.userData.p, act: { pose: 'pie' } }, t)); if (mejor) { mejor(); tocada = true; cartel.hidden = true; }
+    });
     const suelta = e => { dedos.delete(e.pointerId); pin = 0; if (!dedos.size) { arrastra = null; lienzo.style.cursor = 'grab'; } else { const q = [...dedos.values()][0]; arrastra = { x: q.clientX, y: q.clientY }; } }; lienzo.addEventListener('pointerup', suelta); lienzo.addEventListener('pointercancel', suelta);
     function acerca(f) { if (foco) cerca = clamp(cerca * f, 2.6, 16); else zoomG = clamp(zoomG * f, .5, 1.25); }
     const mide = () => { const b = caja.getBoundingClientRect(); if (!b.width) return; W = b.width; H = b.height; ren.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); };
@@ -1120,7 +1284,7 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 
     const io = new IntersectionObserver(e => { visible = e[0].isIntersecting; if (visible) arranca(); else activo = false; }); io.observe(caja); document.addEventListener('visibilitychange', () => document.hidden ? activo = false : arranca());
     // Terreno por franjas para no congelar la página
     let fila = 0; (function franja() { const fin = performance.now() + 24; for (; fila < TH && performance.now() < fin; fila++) { const la = ((fila + .5) / TH - .5) * Math.PI, y = Math.sin(la), c = Math.cos(la); for (let i = 0; i < TW; i++) { const lo = ((i + .5) / TW - .5) * TAU, x = Math.cos(lo) * c, z = Math.sin(lo) * c, o = (fila * TW + i) * 4, a = g.Planeta.alto(x, -y, z); datos[o] = 255 * (.5 + .5 * a / (Math.abs(a) + .12)); datos[o + 1] = 255 * clamp(.5 + g.Planeta.humedad(x, -y, z) / 1.2); datos[o + 2] = 255 * clamp(.5 + g.Planeta.nube(x, -y, z)); datos[o + 3] = 255; } } if (op.alCargar) op.alCargar(fila / TH); if (fila < TH) return setTimeout(franja, 0); tex.needsUpdate = true; construye(); puebla(); decora(op.vista.pob < 1000 ? ciudades[0] : null); listo = true; mide(); { const d = ciudades[0].f.d; ang = Math.atan2(d.x, d.z) - .25; } if (pendiente) { const q = pendiente; pendiente = null; enfoca(...q); } arranca(); })();
-    return { enfoca, vuelve, acerca, actualiza(n) { Object.assign(op, n); if (listo) { if (foco) { suelta2(); alfombra(null); foco = null; vuelo = null; k = 0; etiqueta.hidden = true; caja.classList.remove('cerca'); } for (const o of cercanas.values()) quita(o); cercanas.clear(); construye(); puebla(); decora(op.vista.pob < 1000 ? ciudades[0] : null); } }, estado: () => ({ k, foco: foco && foco.act, listo }) };
+    return { enfoca, vuelve, acerca, actualiza(n) { Object.assign(op, n); if (listo) { if (foco) { suelta2(); alfombra(null); foco = null; vuelo = null; k = 0; etiqueta.hidden = true; caja.classList.remove('cerca'); } for (const o of cercanas.values()) quita(o); cercanas.clear(); construye(); puebla(); decora(op.vista.pob < 1000 ? ciudades[0] : null); } }, choques, estado: () => ({ k, foco: foco && foco.act, listo }) };
   }
   g.Planeta3D = { crear };
 })(window);
@@ -1131,7 +1295,7 @@ const mundo={...D.mundo,pob:D.pob};let marca=null,actual=null;
 const pinta=()=>{if(!P3)Planeta.dibujar($('cv'),D.vista,{marca,suelto:true})};
 $('pob').textContent=num(D.pob);$('linea').textContent=(D.pob===1?'habitante. ':'habitantes. ')+D.fase+'.'+(D.faltan>0?' Faltan '+num(D.faltan)+' para el millón.':'');
 $('relato').textContent=D.relato;$('ej').hidden=!D.ejemplo;
-const porN=n=>{const e=censo.porN.get(n);return Motor.persona(e?e.s:Motor.semillaNumero(n),n,mundo)};
+const porN=n=>{const e=censo.porN.get(n);const q=Motor.persona(e?e.s:Motor.semillaNumero(n),n,mundo);if(e&&e.dia)q.llegada=e.dia;return q};
 const P3=Planeta3D.crear($('globo'),{vista:D.vista,mundo,porN,lado:true,alCargar:q=>{$('carga').hidden=q>=1},alContar:(d,t)=>{$('vivos').textContent=!t?'':D.pob>t?`Ahora ves a ${num(d)} despiertos y ${num(t-d)} durmiendo, de una muestra de ${num(t)} habitantes.`:`Ahora mismo: ${num(d)} despiertos, ${num(t-d)} durmiendo.`}});
 if(!P3){$('carga').hidden=true;$('cv').hidden=false;$('mas').parentNode.hidden=true;pinta()}else $('res').classList.add('viva');
 const calma=matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth';$('vol').onclick=()=>P3.vuelve();$('mas').onclick=()=>P3.acerca(.75);$('menos').onclick=()=>P3.acerca(1.33);

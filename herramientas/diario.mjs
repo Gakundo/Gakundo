@@ -19,11 +19,13 @@ if (ult && ult.pob >= 50 && n < ult.pob / 2) corta('La cifra ha caído más de l
 const nuevo = [...hist.filter(h => h.fecha !== hoy), { fecha: hoy, pob: n }].sort((a, b) => a.fecha < b.fecha ? -1 : 1);
 E.historial = nuevo; E.config.pob = n; E.config.inicio = nuevo[0].fecha; 
 // Nombres añadidos después: solo semillas (el mismo cálculo que hace la página), nunca usuarios en claro
-const ya = new Map(E.censo.map(x => [motor$(x.u), x])); for (const x of JSON.parse(fs.readFileSync(en('herramientas/nombres.json')))) if (ya.has(x.s)) { if (x.g) ya.get(x.s).g = x.g; } else { E.censo.push({ u: x.s, n: Math.max(0, ...E.censo.map(y => y.n)) + 1, ts: Date.parse(x.dia + 'T12:00:00Z'), ...(x.g ? { g: x.g } : {}) }); ya.set(x.s, E.censo[E.censo.length - 1]); }
+const ya = new Map(E.censo.map(x => [motor$(x.u), x])); for (const x of JSON.parse(fs.readFileSync(en('herramientas/nombres.json')))) if (ya.has(x.s)) { if (x.g) ya.get(x.s).g = x.g; if (x.b) ya.get(x.s).b = x.b; } else { E.censo.push({ u: x.s, n: Math.max(0, ...E.censo.map(y => y.n)) + 1, ts: Date.parse(x.dia + 'T12:00:00Z'), ...(x.g ? { g: x.g } : {}), ...(x.b ? { b: x.b } : {}) }); ya.set(x.s, E.censo[E.censo.length - 1]); }
 E.censo = E.censo.filter(x => x.n <= n); console.log('Con nombre: ' + E.censo.length);
 const tmp = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP || '/tmp', 'planeta-')), dir = path.join(tmp, 'motor'); fs.mkdirSync(dir); fs.symlinkSync(en('publico'), path.join(tmp, 'publico'));
 fs.writeFileSync(path.join(dir, 'mundo.js'), motor.mundo); fs.writeFileSync(path.join(dir, 'publica.js'), motor.publica); fs.writeFileSync(path.join(dir, 'estado.json'), JSON.stringify(E));
-const r = spawnSync(process.execPath, [path.join(dir, 'publica.js'), path.join(dir, 'estado.json')], { encoding: 'utf8', maxBuffer: 2 ** 26, env: { PATH: process.env.PATH } }); fs.rmSync(tmp, { recursive: true });
+// La profecía elegida se carga antes que las reglas, para que cuente en el reparto
+const ban = globalThis.Motor.escribirBandos(E.censo.map(x => ({ s: motor$(x.u), b: x.b }))), pre = path.join(dir, 'antes.cjs'); fs.writeFileSync(pre, `require('../publico/motor.js');globalThis.Motor.leerBandos(${JSON.stringify(ban)})`);
+const r = spawnSync(process.execPath, ['-r', pre, path.join(dir, 'publica.js'), path.join(dir, 'estado.json')], { encoding: 'utf8', maxBuffer: 2 ** 26, env: { PATH: process.env.PATH } }); fs.rmSync(tmp, { recursive: true });
 if (r.status !== 0 || !r.stdout.includes('window.PLANETA=') || !r.stdout.trimEnd().endsWith('</html>')) corta('No se ha podido generar la página. La anterior sigue en su sitio.');
-const salida = prueba > 0 ? process.argv[prueba + 2] : en('index.html'); fs.writeFileSync(salida, r.stdout); if (prueba < 0) fs.writeFileSync(HIST, JSON.stringify(nuevo) + '\n');
+const salida = prueba > 0 ? process.argv[prueba + 2] : en('index.html'); fs.writeFileSync(salida, r.stdout.replace('window.PLANETA={', () => 'window.PLANETA={"ban":' + JSON.stringify(ban) + ',')); if (prueba < 0) fs.writeFileSync(HIST, JSON.stringify(nuevo) + '\n');
 console.log('Página preparada: ' + n + ' habitantes, día ' + hoy);

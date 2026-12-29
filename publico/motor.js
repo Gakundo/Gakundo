@@ -114,6 +114,12 @@
   }
 
   // mundo: { pob, voc, turnos, ciudades, tz, situacion, millon }
+  // Profecía elegida por cada cual (semilla → millon | freno): manda sobre la que toca al azar
+  const BANDO = new Map(), PROFECIAS = { millon: 'llegar', freno: 'frenar' };
+  const leerBandos = o => { for (const b of Object.keys(PROFECIAS)) for (const s of (o && o[b] || '').split(' ')) if (s) BANDO.set(parseInt(s, 36), b); };
+  const escribirBandos = l => { const o = {}; for (const x of l) if (PROFECIAS[x.b]) o[x.b] = (o[x.b] ? o[x.b] + ' ' : '') + x.s.toString(36); return o; };
+  // Mensaje único para ser habitante: «VIVO, chica, frenar»
+  const PALABRA = { m: 'chico', f: 'chica', n: 'no binario' }, mensaje = (x, b) => ['VIVO', PALABRA[x], PROFECIAS[b]].filter(Boolean).join(', ');
   function persona(semilla, n, mundo) {
     const r = azar(semilla), num = n || (mundo.pob || 0) + 1;
     const rol = pesado(pesosRol(num, mundo.voc), r()), turno = pesado(pesosTurno(num, mundo.turnos), r());
@@ -123,7 +129,7 @@
     const tiene = q => rasgos.some(x => x.r === q);
     let b = r() - .5;
     for (const [q, v] of [['valiente', .3], ['curiosa', .3], ['aventurera', .3], ['competitiva', .3], ['caótica', .2], ['miedosa', -.4], ['tranquila', -.3], ['hogareña', -.3], ['ordenada', -.2], ['generosa', -.2]]) if (tiene(q)) b += v;
-    return { semilla, n: n || null, rol, turno, rasgos, tiene, mania: manias, sueno, bando: b > 0 ? 'millon' : 'freno', aspecto: { piel: r(), pelo: r(), peinado: r(), ropa: r(), ojos: r() } };
+    return { semilla, n: n || null, rol, turno, rasgos, tiene, mania: manias, sueno, bando: BANDO.get(semilla) || (b > 0 ? 'millon' : 'freno'), aspecto: { piel: r(), pelo: r(), peinado: r(), ropa: r(), ojos: r() } };
   }
   const semillaUsuario = u => typeof u === 'number' ? u : huella('gakundo:' + norm(u));
   const semillaNumero = n => huella('gakundo#' + n);
@@ -289,5 +295,5 @@
     let prev = 0; return lista.map(x => { const e = x.s.toString(36) + ',' + (x.dia ? x.dia.toString(36) : '') + (x.n === prev + 1 ? '' : ',' + x.n.toString(36)); prev = x.n; return e; }).join(' ');
   }
 
-  g.Motor = { norm, valido, huella, azar, dado, elige, ROLES, IDS, TURNOS, persona, semillaUsuario, semillaNumero, hora, turnoDeHora, ahora, vinculos, mascota, despues, economia, pesosRol, pesosTurno, FASES, num, esc, may, leerCenso, escribirCenso, GENEROS, adj, habitante, marca, leerGen, escribirGen, oleada };
+  g.Motor = { norm, valido, huella, azar, dado, elige, ROLES, IDS, TURNOS, persona, semillaUsuario, semillaNumero, hora, turnoDeHora, ahora, vinculos, mascota, despues, economia, pesosRol, pesosTurno, FASES, num, esc, may, leerCenso, escribirCenso, GENEROS, adj, habitante, marca, leerGen, escribirGen, oleada, BANDO, PROFECIAS, leerBandos, escribirBandos, mensaje };
 })(typeof window !== 'undefined' ? window : globalThis);

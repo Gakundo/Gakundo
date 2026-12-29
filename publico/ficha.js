@@ -92,12 +92,13 @@
     const hoy = a.hora.dia, dias = reg && reg.dia ? Math.max(0, hoy - reg.dia) : null, bando = p.bando === 'millon' ? 'Quiere llegar al millón' : 'Quiere frenar antes del millón';
     const desde = reg ? (reg.dia ? `${fechaLarga(reg.dia)} (${dias === 0 ? 'hoy' : dias === 1 ? 'ayer' : 'hace ' + num(dias) + ' días'})` : 'Fecha sin registrar') : 'Pendiente del próximo censo';
     const pasa = a.llevan != null ? a.llevan / 8 * 100 : 0;
-    const dat = [['Función', M.ROLES[p.rol].n], ['Turno', `${T.n}, de ${hh(T.ini)} a ${hh(T.fin)}`], ['Habitante desde', desde], ['La profecía', bando], ['Manía', may(p.mania)], ['Sueño', may(p.sueno)]];
+    const dat = [['Función', M.ROLES[p.rol].n], ['Turno', `${T.n}, de ${hh(T.ini)} a ${hh(T.fin)}`], ['Habitante desde', desde], ['La profecía', bando], ['Manía', may(p.mania)], ['Sueño', may(p.sueno)]], ms = M.mascota(p), luego = M.despues(p, mundo, Date.now(), 3); dat.push(['Compañía', ms ? ms.texto : 'Va por libre']);
     return { p, a, html: `<div class="cuadro">${escena(p, a, mundo)}<span class="reloj">${a.hora.texto} en el planeta</span></div>
       <div class="datos"><div><h3>@${esc(usuario)}</h3><p class="quien">${reg && reg.n ? `Habitante número ${num(reg.n)}. ` : ''}Una personita ${M.ROLES[p.rol].adj}, ${lista(p.rasgos.map(x => x.g + ' ' + x.r))}.</p>
       ${reg ? '' : '<p class="aviso">Todavía no figura en el censo. Así será en el planeta en cuanto se registre su llegada.</p>'}
       <div class="ahora"><b>${a.estado}</b><p>${esc(a.accion)}.</p><small>${esc(a.lugar)}</small>${a.llevan != null ? `<div class="jornada" role="img" aria-label="Lleva ${Math.floor(a.llevan)} de 8 horas"><i style="width:${pasa.toFixed(1)}%"></i></div><small>Lleva ${Math.floor(a.llevan)} h ${Math.floor(a.llevan % 1 * 60)} min de su jornada de 8 horas</small>` : ''}<p class="motivo">${esc(a.motivo)}</p></div></div><div>
       <dl>${dat.map(x => `<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join('')}</dl>
+      ${luego.length ? `<h4>Lo que hará después</h4><ul class="vinculos luego">${luego.map(x => `<li><b>${x.hora}</b> ${esc(x.accion)}.</li>`).join('')}</ul>` : ''}
       ${vs.length ? `<h4>Su historia con otros habitantes</h4><ul class="vinculos">${vs.map(v => `<li><b>${{ amistad: 'Amistad', rivalidad: 'Rivalidad', amor: 'Amor' }[v.tipo]} con ${esc(nombrar(v.n))}</b>, una personita ${M.ROLES[v.p.rol].adj} y ${v.p.rasgos[0].r}. ${esc(v.texto)}.</li>`).join('')}</ul>` : ''}</div></div>` };
   }
   g.Ficha = { ficha, escena, fechaLarga, lista, cielo, VEST, PIEL, PELO };

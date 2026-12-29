@@ -22,6 +22,9 @@
   const alto = (u, v, z) => { const wx = fbm(u * 1.3 + 9, v * 1.3, z * 1.3, 2) * .7; return fbm(u * 1.35 + 3.1 + wx, v * 1.35 + 7.7, z * 1.35 + 1.4 - wx, 7) + .035; };
   const humedad = (u, v, z) => fbm(u * 2.4 + 20, v * 2.4, z * 2.4, 4);
   const nube = (u, v, z) => { const w = fbm(u * 2 + 40, v * 3, z * 2, 3); return fbm(u * 1.8 + 60 + w, v * 4.2 + w, z * 1.8, 5); };
+  // Zonas del planeta: praderas donde hay humedad y hielo hacia los polos. El 3D usa las mismas cuentas.
+  const frio = (v, hu, a) => Math.abs(v) + hu * .3 + Math.max(0, a) * .35;
+  const pradera = (hu, a) => paso(.0, .09, hu - Math.max(0, a) * .3);
   let mapa = null;
   function terreno() {
     if (mapa) return mapa;
@@ -66,19 +69,19 @@
       const k = j * D + i, a0 = T.h[k]; if (a0 < -8) continue;
       const u = (i + .5) / R - 1, w = (j + .5) / R - 1, q = u * u + w * w, z = Math.sqrt(Math.max(0, 1 - q)), a = a0 - mar;
       let r, gg, b, esp = 0, lum = u * L[0] + w * L[1] + z * L[2];
-      const polo = Math.abs(w) + T.hu[k] * .3;
+      const polo = frio(w, T.hu[k], a0);
       if (a < 0) {
         const t = clamp(1 + a * 5); r = mix(8, 48, t * t); gg = mix(58, 150, t * t); b = mix(78, 152, t * t); esp = 1;
         if (mar && a0 > 0) { r += 40; gg += 40; b += 38; }
         if (muerto) { const m = (r + gg + b) / 3 * .55; r = m * .9; gg = m; b = m * 1.1; }
       } else {
         const t = clamp(a * 2.7), n = T.hu[k]; r = mix(196, 240, t); gg = mix(104, 190, t); b = mix(84, 160, t);
-        const ver = paso(-.05, .05, vida - a * .55 + n * .55); r = mix(r, mix(88, 150, t), ver); gg = mix(gg, mix(140, 168, t), ver); b = mix(b, mix(84, 100, t), ver);
+        const ver = Math.max(paso(-.05, .05, vida - a * .55 + n * .55), pradera(n, a) * .92 * (1 - dano)); r = mix(r, mix(88, 150, t), ver); gg = mix(gg, mix(140, 168, t), ver); b = mix(b, mix(84, 100, t), ver);
         if (a < .012) { r = mix(r, 246, .55); gg = mix(gg, 214, .55); b = mix(b, 170, .55); }
         if (i > 1 && j > 1) { const d = (T.h[k] - T.h[k - 2] + T.h[k] - T.h[k - 2 * D]); if (d > -3 && d < 3) lum += clamp(d * 5.5, -.22, .22) * (lum > -.1 ? 1 : 0); }
         const m = (r + gg + b) / 3; r = mix(r, m * .62, ceniza); gg = mix(gg, m * .56, ceniza); b = mix(b, m * .55, ceniza);
       }
-      if (polo > .9 && !v.quebrado) { const t = paso(.9, .95, polo); r = mix(r, 236, t); gg = mix(gg, 244, t); b = mix(b, 240, t); }
+      if (polo > .64 && !v.quebrado) { const t = (a < 0 ? paso(.78, .82, polo) * (Math.abs(fbm(u * 14, w * 14, z * 14, 2)) > .035 ? .95 : .15) : paso(.64, .73, polo)) * (1 - ceniza * .8); r = mix(r, 236, t); gg = mix(gg, 244, t); b = mix(b, 240, t); }
       let s = paso(-.12, .75, lum);
       const nub = muerto ? 0 : paso(.05, .3, T.nb[k] + (v.pob ? 0 : -.05)) * .86; r = mix(r, cat ? 226 : 250, nub); gg = mix(gg, cat ? 150 : 248, nub); b = mix(b, cat ? 130 : 240, nub);
       if (esp && nub < .3) { const hx = L[0], hy = L[1], hz = L[2] + 1, m = Math.hypot(hx, hy, hz), e = Math.pow(clamp((u * hx + w * hy + z * hz) / m), 38) * (muerto ? 25 : 110); r += e; gg += e; b += e * .9; }
@@ -233,5 +236,5 @@
     if ((tipo === 'monte' || tipo === 'bosque') && T.sierra.length) return T.sierra[Math.floor(a * T.sierra.length)];
     const e = T.c[Math.floor(dado('casa', semilla) * nc)]; for (let d = .02 + b * .09; d > 0; d -= .01) { const p = [e[0] + Math.cos(a * 6.28) * d, e[1] + Math.sin(a * 6.28) * d]; if (T.alt(...p) > .005 && Math.hypot(...p) < .97) return p; } return e;
   }
-  g.Planeta = { dibujar, sitio, W, R, alto, humedad, nube, luz: L };
+  g.Planeta = { dibujar, sitio, W, R, alto, humedad, nube, frio, pradera, luz: L };
 })(window);

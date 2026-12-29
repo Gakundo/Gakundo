@@ -231,6 +231,17 @@
     return out;
   }
 
+  // Mascotas: dependen solo de la persona, así que no cambian nunca
+  const BICHOS = [['perro', 'Un perro llamado'], ['gato', 'Un gato llamado'], ['zorro', 'Un zorro llamado'], ['cabra', 'Una cabra llamada'], ['conejo', 'Un conejo llamado'], ['tortuga', 'Una tortuga llamada'], ['gallina', 'Una gallina llamada'], ['pato', 'Un pato llamado']];
+  const NOMBRES = ['Bruma', 'Lenteja', 'Cometa', 'Tizón', 'Nube', 'Pan', 'Órbita', 'Musgo', 'Chispa', 'Domingo', 'Miga', 'Eco', 'Trueno', 'Canela', 'Botón', 'Luna', 'Rábano', 'Polvo', 'Farol', 'Pelusa'];
+  function mascota(p) { if (dado('mascota', p.semilla) < .22) return null; const b = elige(BICHOS, dado('bicho', p.semilla)), n = elige(NOMBRES, dado('nombre', p.semilla)); return { tipo: b[0], nombre: n, texto: b[1] + ' ' + n }; }
+  // Lo que queda de día: los próximos cambios de actividad
+  function despues(p, mundo, ts, cuantos) {
+    if (['catastrofe', 'extincion'].includes(mundo.situacion)) return []; const out = []; let ant = ahora(p, mundo, ts); const t0 = ts - (ts % 6e5);
+    for (let i = 1; i <= 144 && out.length < cuantos; i++) { const a = ahora(p, mundo, t0 + i * 6e5); if (a.estado !== ant.estado || a.tipo !== ant.tipo) { const m = Math.floor(a.hora.h * 60 / 10) * 10; out.push({ hora: String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'), accion: a.accion, estado: a.estado }); ant = a; } }
+    return out;
+  }
+
   const FASES = [[0, 'Silencio absoluto'], [1, 'Los primeros habitantes'], [10, 'La primera aldea'], [1000, 'Nacen las ciudades'], [1e5, 'Civilización en crecimiento'], [9e5, 'Tensión máxima'], [1e6, 'La catástrofe']];
   const num = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -245,5 +256,5 @@
     let prev = 0; return lista.map(x => { const e = x.s.toString(36) + ',' + (x.dia ? x.dia.toString(36) : '') + (x.n === prev + 1 ? '' : ',' + x.n.toString(36)); prev = x.n; return e; }).join(' ');
   }
 
-  g.Motor = { norm, valido, huella, azar, dado, elige, ROLES, IDS, TURNOS, persona, semillaUsuario, semillaNumero, hora, turnoDeHora, ahora, vinculos, pesosRol, pesosTurno, FASES, num, esc, may, leerCenso, escribirCenso, oleada };
+  g.Motor = { norm, valido, huella, azar, dado, elige, ROLES, IDS, TURNOS, persona, semillaUsuario, semillaNumero, hora, turnoDeHora, ahora, vinculos, mascota, despues, pesosRol, pesosTurno, FASES, num, esc, may, leerCenso, escribirCenso, oleada };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -209,8 +209,8 @@
     function hoguera(o, x, z, s) { for (let i = 0; i < 3; i++) { const l = pon(o, 'cil', 0x5b3a2a, x, .08, z, .07 * s, .8 * s, .07 * s); l.rotation.set(0, i * 1.05, Math.PI / 2); } const b = new T.MeshBasicMaterial({ color: 0xff8a45 }), y = new T.MeshBasicMaterial({ color: 0xffe08a }); const f = new T.Group(); f.position.set(x, .1, z); const m = pon(f, 'cono', b, 0, .32 * s, 0, .24 * s, .66 * s, .24 * s), n = pon(f, 'cono', y, 0, .2 * s, .04, .13 * s, .4 * s, .13 * s); m.castShadow = n.castShadow = false; f.userData.llama = 1; o.add(f); gira.push(f); }
     let deco = new T.Group(); esc3.add(deco);
     function decora(c, tipo, f, p) {
-      esc3.remove(deco); deco = new T.Group(); esc3.add(deco); gira.length = 0; if (!c || op.vista.situacion === 'extincion') return; const mete = (t, w, q) => { const o = new T.Group(); DECO[t](o, w, q); o.quaternion.copy(w.q); o.position.copy(w.d).multiplyScalar(R); deco.add(o); }, pob = op.vista.pob; if (pob < 1) return;
-      if (tipo) mete(tipo, f, p); const otros = pob < 10 ? ['plaza'] : pob < 200 ? ['plaza', 'campo', 'obra', 'bosque'] : ['plaza', ...TIPOS.filter(t => t !== 'refugio' || pob >= 3e5), 'mar']; for (const t of otros) if (t !== tipo) { const w = sitio(c, t); if (!f || !estorba(w.d, f, 3.6)) mete(t, w); }
+      esc3.remove(deco); deco = new T.Group(); esc3.add(deco); gira.length = 0; if (!c || op.vista.situacion === 'extincion') return; const mete = (t, w, q) => { const o = new T.Group(); DECO[t](o, w, q); o.quaternion.copy(w.q); o.position.copy(w.d).multiplyScalar(R); deco.add(o); }, pob = op.vista.pob;
+      if (tipo) mete(tipo, f, p); if (pob < 1) return; const otros = pob < 10 ? ['plaza'] : pob < 200 ? ['plaza', 'campo', 'obra', 'bosque'] : ['plaza', ...TIPOS.filter(t => t !== 'refugio' || pob >= 3e5), 'mar']; for (const t of otros) if (t !== tipo) { const w = sitio(c, t); if (!f || !estorba(w.d, f, 3.6)) mete(t, w); }
     }
 
     // ---- cámara

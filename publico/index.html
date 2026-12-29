@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><title>El planeta vacío</title>
-<meta name="claude:search" content="Simulador de un planeta cuya población son los seguidores de una cuenta de Instagram. Cada persona escribe su nombre de usuario y ve a su personita: su función, su personalidad, su turno y lo que hace en ese momento. Al buscarse, la cámara vuela por un planeta en 3D hasta su personita, que se mueve en directo. Planeta sobre cielo verde azulado, con estado de la civilización y cuenta atrás hacia el millón.">
+<meta name="claude:search" content="Simulador de un planeta cuya población son los seguidores de una cuenta de Instagram. Cada persona que sigue la cuenta escribe su nombre de usuario y ve a su personita: su función, su personalidad, su turno y lo que hace en ese momento. Al buscarse, la cámara vuela por un planeta en 3D hasta su personita, que se mueve en directo. Planeta sobre cielo verde azulado, con estado de la civilización y cuenta atrás hacia el millón.">
 <meta name="description" content="Un planeta vacío. Cada seguidor, un habitante. Al millón… la catástrofe.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;550;650&family=Young+Serif&display=swap">
@@ -42,8 +42,8 @@ $('bandos').innerHTML=`<div class="bandos"><i style="width:${D.bandos}%"></i><u>
 $('prob').innerHTML=D.problemas.map(x=>`<li>${esc(x)}</li>`).join('');$('obras').innerHTML=D.construcciones.map(x=>`<span><b>${esc(x[1])}</b>${esc(x[0])}</span>`).join('');
 $('dest').innerHTML=D.destacados.map(x=>`<li><b>${esc(x[0])}</b><br>${esc(x[1])}</li>`).join('')||'<li>Todavía nadie. El primer sitio está libre.</li>';
 $('dec').innerHTML=D.decisiones.map(x=>`<li><b>${esc(x[1])}</b><br><small>${esc(x[0])} Con ${num(x[2])} habitantes.</small></li>`).join('');$('sdec').hidden=!D.decisiones.length;if(!D.pob)document.querySelectorAll('section.col2').forEach(x=>x.hidden=true);
-function mostrar(u,vuela){const s=Motor.semillaUsuario(u);if(bajas.has(s)){$('personita').hidden=true;$('msg').textContent='@'+u+' dejó el planeta. Si vuelve a seguir la cuenta, regresará en el próximo censo.';marca=null;P3&&P3.vuelve();pinta();return}
-const reg=censo.porS.get(s)||null,r=Ficha.ficha(u,s,reg,mundo,porN,n=>'la habitante número '+num(n));$('res').innerHTML=r.html;$('personita').hidden=false;$('msg').textContent='';marca=Planeta.sitio(r.a.tipo,s,D.pob);pinta();if(P3&&vuela)P3.enfoca(r.p,u);actual=u}
+function mostrar(u,vuela){const s=Motor.semillaUsuario(u),reg=censo.porS.get(s);if(!reg||bajas.has(s)){$('personita').hidden=true;$('res').innerHTML='';$('msg').textContent=bajas.has(s)?'@'+u+' dejó el planeta. Si vuelve a seguir la cuenta, regresará en el próximo censo.':'@'+u+' todavía no vive en el planeta. Si acaba de seguir la cuenta, aparecerá en el próximo censo.';marca=null;actual=null;P3&&P3.vuelve();pinta();return}
+const r=Ficha.ficha(u,s,reg,mundo,porN,n=>'la habitante número '+num(n));$('res').innerHTML=r.html;$('personita').hidden=false;$('msg').textContent='';marca=Planeta.sitio(r.a.tipo,s,D.pob);pinta();if(P3&&vuela)P3.enfoca(r.p,u);actual=u}
 $('f').addEventListener('submit',e=>{e.preventDefault();const u=norm($('usuario').value);if(!valido(u)){$('msg').textContent='Escribe un usuario de Instagram: letras, números, puntos y guiones bajos.';return}
 $('usuario').blur();mostrar(u,true);if(P3)$('globo').scrollIntoView({behavior:calma,block:innerWidth<=820?'center':'start'});else if(!$('personita').hidden)$('personita').scrollIntoView({behavior:calma});try{localStorage.setItem('yo',u)}catch(e){}});
 setInterval(()=>{if(actual)mostrar(actual)},60000);
